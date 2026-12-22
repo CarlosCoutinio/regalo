@@ -27,6 +27,10 @@
   .cta:active{transform:scale(.96)}
   #abrir{animation:latido 1.6s infinite}
   @keyframes latido{50%{transform:scale(1.07)}}
+  .fila{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .fila .cta{padding:15px 26px;font-size:1.12rem;pointer-events:auto}
+  .cta.sec{background:#fffaf6;color:var(--cafe);box-shadow:0 8px 20px #a8421e33}
+  .fila .oculto{display:none}
   #saltar{background:none;border:0;color:var(--cafe);opacity:.65;text-decoration:underline;font-size:.95rem;padding:10px}
   .oculto{opacity:0!important;pointer-events:none!important;visibility:hidden}
   #hoja{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:88vh;overflow:auto;background:var(--blanco);
@@ -49,6 +53,19 @@
   .firma{text-align:center;opacity:.8;margin:18px 0 0}
   #hoja img{width:100%;border-radius:16px;display:block;margin:12px 0}
   #error{color:#a00;text-align:center;font-weight:600}
+  /* frijolito */
+  #frijol{position:fixed;left:0;top:0;width:clamp(80px,11vw,130px);z-index:9;pointer-events:none;transition:opacity .6s;will-change:transform}
+  #frijol .flota{animation:flota 2.8s ease-in-out infinite}
+  #frijol img{width:100%;display:block;filter:drop-shadow(0 8px 10px #a8421e44)}
+  @keyframes flota{50%{transform:translateY(-10px) rotate(3deg)}}
+  .a-salto{animation:salto .7s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes salto{30%{transform:translateY(-60px) scale(1.05,.95)}60%{transform:translateY(0) scale(1.12,.86)}80%{transform:translateY(-14px)}}
+  .a-giro{animation:giro .8s ease-in-out} @keyframes giro{to{transform:rotate(360deg)}}
+  .a-latido{animation:latidoF .6s} @keyframes latidoF{30%{transform:scale(1.35)}55%{transform:scale(.9)}75%{transform:scale(1.12)}}
+  .a-meneo{animation:meneo .7s} @keyframes meneo{20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+  .a-voltereta{animation:volt .9s ease-in-out} @keyframes volt{to{transform:rotateY(360deg)}}
+  .corazon{position:fixed;z-index:10;pointer-events:none;font-size:22px;transform:translate(-50%,-50%);animation:sube var(--d) ease-out forwards}
+  @keyframes sube{to{transform:translate(calc(-50% + var(--dx)),-130px) scale(1.4);opacity:0}}
 </style>
 </head>
 <body>
@@ -59,7 +76,9 @@
 <div class="ui" id="titulo"><h1 id="tituloH"></h1><p>Tienes una sorpresa esperándote</p></div>
 <div class="ui abajo"><button class="cta" id="abrir">Abrir regalo 🎁</button></div>
 <div class="ui abajo"><button id="saltar" class="oculto">Saltar animación</button></div>
-<div class="ui abajo"><button class="cta oculto" id="verEstado">💌 Ábrelo</button></div>
+<div class="ui abajo fila"><button class="cta sec oculto" id="otraVez">🔁 Ver de nuevo</button><button class="cta oculto" id="verEstado">💌 Abrir</button></div>
+
+<div id="frijol" class="oculto"><div class="flota"><img id="frijolImg" src="assets/frijolito.png" alt="Frijolito"></div></div>
 
 <aside id="hoja" aria-label="Estado de tu regalo">
   <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
@@ -170,15 +189,20 @@ function texSombra(){const c=document.createElement("canvas");c.width=256;c.heig
 const tSombra=texSombra();
 function crearPatin(tinte){
   const g=new THREE.Group(), u=1/PM.h;                 // altura total del patín = 1
+  const rodante=new THREE.Group(); g.add(rodante);     // versión por capas: solo mientras rueda
   const cuerpo=new THREE.Mesh(new THREE.PlaneGeometry(PM.w*u,PM.h*u),
-    new THREE.MeshBasicMaterial({map:tex("assets/patin_cuerpo.png"),transparent:true,alphaTest:.35,color:tinte}));
-  cuerpo.position.set(0,(PM.piso-PM.h/2)*u,0); cuerpo.castShadow=true; g.add(cuerpo);
+    new THREE.MeshBasicMaterial({map:tex("assets/patin_cuerpo.png"),transparent:true,alphaTest:.35,color:tinte,side:THREE.DoubleSide}));
+  cuerpo.position.set(0,(PM.piso-PM.h/2)*u,0); cuerpo.castShadow=true; rodante.add(cuerpo);
+  const original=new THREE.Mesh(new THREE.PlaneGeometry(PM.w*u,PM.h*u),   // foto original intacta: al caer y en reposo
+    new THREE.MeshBasicMaterial({map:tex("assets/patin_original.png"),transparent:true,alphaTest:.35,color:tinte}));
+  original.position.copy(cuerpo.position); original.castShadow=true; original.visible=false; g.add(original);
+  g.userData.rodante=rodante; g.userData.original=original;
   g.userData.ruedas=[];
   PM.ruedas.forEach(([cx,cy],i)=>{
     const t=tex(`assets/rueda_${i}.png`,true);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(2*PM.rx*u,2*PM.ry*u),
-      new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:tinte}));
-    m.position.set((cx-PM.w/2)*u,(PM.piso-cy)*u,-.004); g.add(m); g.userData.ruedas.push(t);
+      new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:tinte,side:THREE.DoubleSide}));
+    m.position.set((cx-PM.w/2)*u,(PM.piso-cy)*u,-.004); rodante.add(m); g.userData.ruedas.push(t);
   });
   const sombraPiso=new THREE.Mesh(new THREE.PlaneGeometry(PM.w*u*1.15,.22),
     new THREE.MeshBasicMaterial({map:tSombra,transparent:true,depthWrite:false}));
@@ -188,7 +212,11 @@ function crearPatin(tinte){
 }
 const escenario=new THREE.Group(); scene.add(escenario);       // gira con el puntero
 const patinGrupo=new THREE.Group(); escenario.add(patinGrupo);
-const patinA=crearPatin(0xffffff), patinB=crearPatin(0xe6d8cf); patinGrupo.add(patinB,patinA);
+const actorA=crearPatin(0xffffff), actorB=crearPatin(0xe6d8cf);      // hacen los trucos
+const origA=crearPatin(0xffffff), origB=crearPatin(0xe6d8cf);        // foto original: caen y se quedan
+for(const a of [actorA,actorB]){a.userData.original.visible=false;}
+for(const o of [origA,origB]){o.userData.rodante.visible=false;o.userData.original.visible=true;}
+patinGrupo.add(origB,origA,actorB,actorA);
 
 /* --- tarjeta 3D --- */
 const tarjetaPivote=new THREE.Group(); escenario.add(tarjetaPivote);
@@ -303,8 +331,25 @@ const dummy=new THREE.Object3D();
 /* ---------- línea de tiempo (función pura del tiempo) ---------- */
 const cl=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
 const eOut=x=>1-Math.pow(1-x,3), eIn=x=>x*x*x, eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
-const eBack=x=>{const c1=1.4,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
-const T_FIN=4.9;
+const eBack=x=>{const c1=.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+/* trucos: cada uno cruza la pantalla de izquierda a derecha. f(s,xa,xb,esc) → pose */
+const TAU=Math.PI*2, gauss=(s,c,w)=>Math.exp(-Math.pow((s-c)/w,2));
+const TRUCOS=[
+  {nombre:"cruce",dur:.8,f:(s,xa,xb)=>({x:xa+(xb-xa)*s/.8,y:0,rz:-.06})},
+  {nombre:"mortal",dur:1.6,f:(s,xa,xb,e)=>{const u=cl(s,.55,1.12);
+    return {x:xa+(xb-xa)*s/1.6,y:4*.42*e*u*(1-u),rz:TAU*eIO(u),piv:[0,.5],sq:.13*gauss(s,.52,.06)+.12*gauss(s,1.14,.05)};}},
+  {nombre:"frenada",dur:1.9,f:(s,xa,xb,e)=>{const xm=0;
+    if(s<.8){const p=s/.8; return {x:xa+(xm-xa)*eOut(p),y:0,rz:.24*cl(s,.35,.6)*(1-cl(s,.7,.8)*.2),piv:[-.33,0]};}
+    if(s<1.1){const q=cl(s,.8,1.1); return {x:xm,y:0,rz:.19*(1-eOut(q))+.03*Math.sin(q*TAU)*(1-q),piv:[-.33,0],sq:.06*gauss(s,.95,.07)};}
+    const p=cl(s,1.1,1.9); return {x:xm+(xb-xm)*eIn(p),y:0,rz:-.09*Math.sin(Math.PI*Math.min(1,p*1.5))};}},
+  {nombre:"giro 360",dur:1.6,f:(s,xa,xb,e)=>{const u=cl(s,.5,1.1);
+    return {x:xa+(xb-xa)*s/1.6,y:4*.3*e*u*(1-u),ry:TAU*eIO(u),sq:.12*gauss(s,.47,.06)+.12*gauss(s,1.12,.05)};}},
+];
+const azar=(evita)=>{let i;do{i=Math.random()*TRUCOS.length|0;}while(TRUCOS.length>1&&i===evita);return i;};
+let truco=P.has("truco")?(+P.get("truco"))%TRUCOS.length:azar(-1);
+const T_CAE=()=>2.3+TRUCOS[truco].dur+.1;        // cuándo empiezan a caer los originales
+const T_FIN=2.3+TRUCOS[truco].dur+.1+1.14+.45;   // fin de la intro (se fija al cargar)
+let repS=null;                                    // segundos desde "Ver de nuevo" (null = no está repitiendo)
 
 function aplicar(t,reloj){
   const L_=L;
@@ -341,31 +386,36 @@ function aplicar(t,reloj){
   tarjetaPivote.visible=abierto&&t>1.85;
   tarjetaPivote.rotation.x=-(Math.PI/2)*(1-eBack(pc));
   tarjetaPivote.scale.setScalar(.75+.25*eOut(pc));
-  // patines: cruzan rápido de izquierda a derecha, salen, y caen desde arriba con dos rebotes
-  patinGrupo.visible=abierto&&t>2.25;
-  const xFin=L_.halfView+2.4, tramo=xFin-L_.xStart;
-  const techo=L_.H*.36+L_.d*tan+.4;                    // por encima del borde superior de la pantalla
-  const colocar=(pt,esc,retraso,dx,z)=>{
-    pt.scale.setScalar(esc);
-    const r=pt.userData.radio*esc, bruto=tramo/r, k=Math.max(1,Math.round(bruto/(2*Math.PI)))*2*Math.PI/bruto;
-    const t1=2.3+retraso, t2=t1+.75, t3=3.15+retraso;   // rodada: t1→t2 · caída desde t3
-    let x,y=0,inclina=0,aplasta=0,ang;
-    if(t<t3){                                           // rodando (lineal = rápido y parejo)
-      const p=cl(t,t1,t2); x=L_.xStart+tramo*p+dx; inclina=-.06; ang=tramo*p/r*k;
-    }else{                                              // caída + 2 rebotes; las ruedas quedan como en la foto
-      x=L_.skateX+dx; ang=tramo/r*k;
-      const T0=.5,T1=.4,T2=.24, s0=t-t3;
-      if(s0<T0){const u=s0/T0; y=techo*(1-u*u);}
-      else if(s0<T0+T1){const u=(s0-T0)/T1; y=.32*esc*4*u*(1-u);}
-      else if(s0<T0+T1+T2){const u=(s0-T0-T1)/T2; y=.1*esc*4*u*(1-u);}
-      for(const [tl,amp] of [[T0,.12],[T0+T1,.07],[T0+T1+T2,.04]]) aplasta=Math.max(aplasta,amp*Math.exp(-Math.pow((s0-tl)/.05,2)));
-    }
-    pt.position.set(x,y,z); pt.rotation.z=inclina;
-    pt.scale.set(esc*(1+aplasta*.5),esc*(1-aplasta),esc);
-    pt.userData.ruedas.forEach(tx=>tx.rotation=-ang);   // negativo = giran hacia adelante al ir a la derecha
+  // patines
+  patinGrupo.visible=abierto;
+  const xFin=L_.halfView+2.4, techo=L_.H*.36+L_.d*tan+.4, sH=L_.skateH, dxB=-.42*sH;
+  const TR=TRUCOS[truco];
+  const actuar=(pt,esc,s,dx,z)=>{                       // patín con ruedas que giran haciendo el truco
+    if(!abierto||s<0||s>TR.dur){pt.visible=false;return;}
+    pt.visible=true;
+    const xa=L_.xStart+dx, xb=xFin+dx, st=TR.f(s,xa,xb,esc);
+    const th=st.rz||0, [px,py]=(st.piv||[0,.5]).map(v=>v*esc), c=Math.cos(th), sn=Math.sin(th);
+    const sq=st.sq||0;
+    pt.scale.set(esc*(1+sq*.5),esc*(1-sq),esc);
+    pt.position.set(st.x+px-(px*c-py*sn), st.y+py-(px*sn+py*c), z);   // gira alrededor del pivote
+    pt.rotation.set(0,st.ry||0,th);
+    const ang=(st.x-xa)/(pt.userData.radio*esc);
+    pt.userData.ruedas.forEach(tx=>tx.rotation=-ang);   // negativo = hacia adelante al ir a la derecha
   };
-  colocar(patinA,L_.skateH,0,0,.5);
-  colocar(patinB,L_.skateH*.96,.07,-.42*L_.skateH,.18);
+  const caer=(pt,esc,s,dx,z)=>{                         // original: cae desde arriba, 2 rebotes y se queda
+    if(!abierto||s<0){pt.visible=false;return;}
+    pt.visible=true;
+    let y=0,aplasta=0; const T0=.5,T1=.4,T2=.24;
+    if(s<T0){const u=s/T0; y=techo*(1-u*u);}
+    else if(s<T0+T1){const u=(s-T0)/T1; y=.32*esc*4*u*(1-u);}
+    else if(s<T0+T1+T2){const u=(s-T0-T1)/T2; y=.1*esc*4*u*(1-u);}
+    for(const [tl,amp] of [[T0,.12],[T0+T1,.07],[T0+T1+T2,.04]]) aplasta=Math.max(aplasta,amp*gauss(s,tl,.05));
+    pt.position.set(L_.skateX+dx,y,z); pt.rotation.set(0,0,0);
+    pt.scale.set(esc*(1+aplasta*.5),esc*(1-aplasta),esc);
+  };
+  const sAct=repS!==null?repS:t-2.3;
+  actuar(actorA,sH,sAct,0,1.0); actuar(actorB,sH*.96,sAct-.1,dxB,.8);
+  caer(origA,sH,t-T_CAE(),0,.65); caer(origB,sH*.96,t-T_CAE()-.07,dxB,.35);
   // cámara
   const pcam=eIO(abierto?cl(t,1.8,3.2):0);
   const lookY=THREE.MathUtils.lerp(1.0*L_.boxScale+.15,L_.H*.36,pcam);
@@ -379,7 +429,9 @@ function aplicar(t,reloj){
   $("titulo").classList.toggle("oculto",abierto);
   $("abrir").classList.toggle("oculto",abierto);
   $("saltar").classList.toggle("oculto",!(abierto&&t<T_FIN-.4));
-  $("verEstado").classList.toggle("oculto",!(abierto&&t>=T_FIN-.4)||$("hoja").classList.contains("abierta"));
+  const libre=abierto&&t>=T_FIN-.4&&repS===null&&!$("hoja").classList.contains("abierta");
+  $("verEstado").classList.toggle("oculto",!libre);
+  $("otraVez").classList.toggle("oculto",!libre);
 }
 
 /* ---------- bucle y eventos ---------- */
@@ -389,22 +441,51 @@ function abrir(){ t0=performance.now(); }
 $("abrir").onclick=abrir;
 $("saltar").onclick=()=>{t0=performance.now()-T_FIN*1000;};
 $("verEstado").onclick=()=>{$("hoja").classList.add("abierta");};
-$("lienzo").addEventListener("click",()=>{ if(t0!==null&&(performance.now()-t0)/1000>=T_FIN-.4) $("hoja").classList.add("abierta"); });
+let repT0=null;
+$("otraVez").onclick=()=>{truco=azar(truco); repT0=performance.now();};
 $("cerrar").onclick=()=>{$("hoja").classList.remove("abierta");};
 
 addEventListener("pointermove",e=>{objY=(e.clientX/innerWidth-.5)*.22; objX=(e.clientY/innerHeight-.5)*.08;});
 addEventListener("resize",layout);
 
+/* ---------- frijolito: sigue al cursor/dedo y hace una animación con cada clic ---------- */
+const frijol=$("frijol"), fImg=$("frijolImg");
+let fx=innerWidth*.8, fy=innerHeight*.3, ftx=fx, fty=fy, ultimoPuntero=-1e9, fvx=0, animPrev="";
+const ANIMS=["a-salto","a-giro","a-latido","a-meneo","a-voltereta"];
+const apuntar=e=>{ftx=e.clientX+34; fty=e.clientY+24; ultimoPuntero=performance.now();};
+addEventListener("pointermove",apuntar);
+addEventListener("pointerdown",e=>{
+  apuntar(e);
+  if(frijol.classList.contains("oculto"))return;
+  let a; do{a=ANIMS[Math.random()*ANIMS.length|0];}while(a===animPrev); animPrev=a;
+  fImg.classList.remove(...ANIMS); void fImg.offsetWidth; fImg.classList.add(a);
+  corazones(e.clientX,e.clientY);
+});
+fImg.addEventListener("animationend",()=>fImg.classList.remove(...ANIMS));
+function corazones(x,y){
+  for(let i=0;i<6;i++){const h=document.createElement("span"); h.className="corazon"; h.textContent=["💛","🧡","❤️","💕"][i%4];
+    h.style.left=x+"px"; h.style.top=y+"px"; h.style.setProperty("--dx",(Math.random()*120-60)+"px"); h.style.setProperty("--d",(.8+Math.random()*.6)+"s");
+    document.body.append(h); h.addEventListener("animationend",()=>h.remove());}
+}
+function moverFrijol(ms){
+  if(ms-ultimoPuntero>3500){const k=ms/1000; ftx=innerWidth*(.5+.38*Math.sin(k*.23)); fty=innerHeight*(.42+.28*Math.sin(k*.31+1));}  // sin puntero: pasea solo
+  const nx=fx+(ftx-fx)*.07, ny=fy+(fty-fy)*.07; fvx=nx-fx; fx=nx; fy=ny;
+  frijol.style.transform=`translate(${fx-frijol.offsetWidth/2}px,${fy-frijol.offsetHeight/2}px) rotate(${Math.max(-18,Math.min(18,fvx*1.2))}deg)`;
+}
+
 function bucle(ms){
   const reloj=ms/1000;
-  const t=congelado!==null?congelado:(t0===null?-1:(performance.now()-t0)/1000);
+  let t=congelado!==null?congelado:(t0===null?-1:(performance.now()-t0)/1000);
+  if(P.has("rep")&&congelado!==null){ t=T_FIN+1; repS=congelado; }          // prueba: ?rep=1&t=<seg>
+  else if(repT0!==null){ repS=(performance.now()-repT0)/1000; if(repS>TRUCOS[truco].dur+.15){repS=null;repT0=null;} }
   const tt=Math.min(t,60);
   aplicar(tt<0?-1:tt,reloj);
   // inclinación suave con el puntero cuando ya terminó la animación
-  const listo=tt>=4.4;
+  const listo=tt>=T_FIN-.5&&repS===null;
   rx+=((listo?objX:0)-rx)*.08; ry+=((listo?objY:0)-ry)*.08;
   escenario.rotation.set(rx,ry+(listo?Math.sin(reloj*.5)*.03:0),0);
-  if(tt>=4.4&&llego()&&!fuegosHechos){fuegosHechos=true;fuegos();}
+  if(tt>=T_FIN-.5&&llego()&&!fuegosHechos){fuegosHechos=true;fuegos();}
+  frijol.classList.toggle("oculto",!(tt>=1)); moverFrijol(ms);
   renderer.render(scene,cam);
   requestAnimationFrame(bucle);
 }
