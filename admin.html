@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel (solo Carlos)</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:600px;margin:0 auto;padding:18px;background:#fff1e8;color:#5a2410}
+  fieldset{border:1px solid #f47b45;border-radius:12px;margin:14px 0;background:#fffaf6}
+  label{display:block;margin:10px 0 4px;font-weight:600}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #d9a58a;border-radius:8px;font:inherit}
+  button{background:#f47b45;color:#fff;border:0;border-radius:8px;padding:12px 18px;font:inherit;font-weight:700;margin-top:12px;cursor:pointer}
+  button.sec{background:#a8421e}
+  .ev{display:flex;gap:8px;align-items:center;margin:6px 0}
+  .ev span{flex:1}
+  #msg{font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Panel del regalo</h1>
+<p>Solo funciona con tu token de GitHub, que se guarda únicamente en este navegador.</p>
+
+<fieldset id="conexion"><legend>Conexión (una sola vez)</legend>
+  <label>Usuario de GitHub</label><input id="owner" autocomplete="off">
+  <label>Nombre del repositorio</label><input id="repo" autocomplete="off">
+  <label>Token (fine-grained, permiso Contents: Read and write, solo ese repo)</label>
+  <input id="token" type="password" autocomplete="off">
+  <button id="conectar">Guardar y cargar</button>
+</fieldset>
+
+<div id="editor" style="display:none">
+<fieldset><legend>Estado</legend>
+  <label>Etapa actual</label>
+  <select id="etapa">
+    <option value="0">Pedido confirmado</option>
+    <option value="1">El proveedor lo envió</option>
+    <option value="2">En camino</option>
+    <option value="3">En espera (fiestas decembrinas)</option>
+    <option value="4">¡Llegó! (activa los fuegos artificiales)</option>
+  </select>
+  <label>Mensaje principal</label><textarea id="mensaje" rows="3"></textarea>
+  <label>Mensaje cuando llegue</label><textarea id="mensajeFinal" rows="3"></textarea>
+  <label>Su nombre / apodo</label><input id="nombre">
+  <label>Tu firma</label><input id="firma">
+</fieldset>
+<fieldset><legend>Novedades</legend>
+  <div id="lista"></div>
+  <label>Nueva novedad</label><input id="nuevoTexto" placeholder="Ej. Tu regalo salió de la bodega">
+  <button class="sec" id="agregar">Agregar a la lista</button>
+</fieldset>
+<button id="publicar">Publicar cambios</button>
+<p id="msg"></p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let d=null,sha=null;
+const L=k=>localStorage.getItem(k)||"";
+["owner","repo","token"].forEach(k=>$(k).value=L(k));
+const api=()=>`https://api.github.com/repos/${$("owner").value.trim()}/${$("repo").value.trim()}/contents/data.json`;
+const hdr=()=>({Authorization:"Bearer "+$("token").value.trim(),Accept:"application/vnd.github+json"});
+const say=(t,ok=true)=>{$("msg").textContent=t;$("msg").style.color=ok?"#1a7f37":"#b00020"};
+
+function b64dec(s){return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0)))}
+function b64enc(s){let b="";new TextEncoder().encode(s).forEach(c=>b+=String.fromCharCode(c));return btoa(b)}
+
+async function cargar(){
+  const r=await fetch(api()+"?t="+Date.now(),{headers:hdr(),cache:"no-store"});
+  if(!r.ok){say("No pude conectar ("+r.status+"). Revisa usuario, repo y token.",false);return}
+  const j=await r.json();sha=j.sha;d=JSON.parse(b64dec(j.content));
+  ["owner","repo","token"].forEach(k=>localStorage.setItem(k,$(k).value.trim()));
+  $("editor").style.display="block";
+  $("etapa").value=d.etapa;
+  ["mensaje","mensajeFinal","nombre","firma"].forEach(k=>$(k).value=d[k]||"");
+  lista();say("Datos cargados.");
+}
+function lista(){
+  $("lista").innerHTML="";
+  (d.eventos||[]).forEach((e,i)=>{
+    const f=document.createElement("div");f.className="ev";
+    const s=document.createElement("span");s.textContent=e.fecha+" — "+e.texto;
+    const b=document.createElement("button");b.className="sec";b.textContent="Quitar";b.style.margin=0;
+    b.onclick=()=>{d.eventos.splice(i,1);lista()};
+    f.append(s,b);$("lista").append(f);
+  });
+}
+$("conectar").onclick=cargar;
+$("agregar").onclick=()=>{
+  const t=$("nuevoTexto").value.trim();if(!t)return;
+  const hoy=new Date();const f=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,"0")}-${String(hoy.getDate()).padStart(2,"0")}`;
+  (d.eventos=d.eventos||[]).push({fecha:f,texto:t});$("nuevoTexto").value="";lista();
+};
+$("publicar").onclick=async()=>{
+  d.etapa=+$("etapa").value;
+  ["mensaje","mensajeFinal","nombre","firma"].forEach(k=>d[k]=$(k).value);
+  const r=await fetch(api(),{method:"PUT",headers:hdr(),body:JSON.stringify({
+    message:"Actualiza estado del regalo",content:b64enc(JSON.stringify(d,null,2)+"\n"),sha})});
+  if(!r.ok){say("Error al publicar ("+r.status+"). Si es 409, pulsa 'Guardar y cargar' y repite.",false);return}
+  sha=(await r.json()).content.sha;
+  say("Publicado. Ella lo verá en ~1 minuto.");
+};
+</script>
+</body>
+</html>
