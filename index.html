@@ -131,8 +131,7 @@ const piso=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMateria
 piso.rotation.x=-Math.PI/2; piso.receiveShadow=true; scene.add(piso);
 
 const M=(c,r=.55,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const mCrema=M(0xfbe0cb,.6), mNaranja=M(0xf47b45,.45), mBota=M(0xf6e7d8,.5), mBlanco=M(0xfffaf6,.5),
-      mRueda=M(0xf3e3d0,.35), mMetal=M(0x8a8f98,.3,.8), mOscuro=M(0x3a3a40,.5);
+const mCrema=M(0xfbe0cb,.6), mNaranja=M(0xf47b45,.45);
 
 function rrShape(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;
   s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);
@@ -161,48 +160,35 @@ for(const s of [-1,1]){
 const nudo=new THREE.Mesh(new THREE.SphereGeometry(.2,24,16),mNaranja); nudo.position.y=.36; nudo.scale.set(1,.85,1); lazo.add(nudo);
 sombra(regalo); scene.add(regalo);
 
-/* --- patín (modelo estilizado, largo ~1) --- */
-const RUEDA=.13;
-function crearPatin(){
-  const g=new THREE.Group(), cuerpo=new THREE.Group(); g.add(cuerpo);
-  const s=new THREE.Shape();
-  s.moveTo(.06,.34); s.lineTo(.94,.34);
-  s.bezierCurveTo(1.03,.34,1.05,.47,.98,.51);
-  s.bezierCurveTo(.88,.57,.76,.60,.67,.66);
-  s.lineTo(.62,.90); s.bezierCurveTo(.61,.98,.56,1.0,.5,1.0); s.lineTo(.14,1.0);
-  s.bezierCurveTo(.08,.8,.03,.55,.06,.34);
-  const bg=new THREE.ExtrudeGeometry(s,{depth:.28,bevelEnabled:true,bevelThickness:.05,bevelSize:.035,bevelSegments:4,curveSegments:16});
-  bg.translate(0,0,-.14); const bota=new THREE.Mesh(bg,mBota); cuerpo.add(bota);
-  const forro=rbox(.5,.07,.3,.02,mNaranja); forro.position.set(.36,.99,0); forro.rotation.z=.04; cuerpo.add(forro);
-  const lengua=rbox(.1,.32,.18,.02,mBlanco); lengua.position.set(.6,.82,0); lengua.rotation.z=-.15; cuerpo.add(lengua);
-  const c1=rbox(.12,.52,.42,.02,mBlanco); c1.position.set(.42,.8,0); c1.rotation.z=-.06; cuerpo.add(c1);    // correa del tobillo
-  const hebilla=rbox(.07,.12,.43,.015,mOscuro); hebilla.position.set(.43,.8,0); hebilla.rotation.z=-.06; cuerpo.add(hebilla);
-  const c2=rbox(.3,.08,.4,.02,mBlanco); c2.position.set(.75,.6,0); c2.rotation.z=-.5; cuerpo.add(c2);       // correa del empeine
-  const h2=rbox(.09,.07,.41,.015,mOscuro); h2.position.set(.8,.63,0); h2.rotation.z=-.5; cuerpo.add(h2);
-  for(let i=0;i<4;i++){const o=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.36,8),mBlanco);
-    o.rotation.x=Math.PI/2; const u=i/3; o.position.set(.86-u*.24,.55+u*.1,0); o.rotation.z=-.45; cuerpo.add(o);}
-  const boton=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.03,20),mBlanco); boton.rotation.x=Math.PI/2; boton.position.set(.3,.6,.2); cuerpo.add(boton);
-  const base=rbox(.84,.05,.3,.015,mNaranja); base.position.set(.51,.33,0); cuerpo.add(base);
-  for(const z of [-.09,.09]){const p=rbox(.84,.17,.03,.01,mNaranja); p.position.set(.51,.255,z); cuerpo.add(p);}
+/* --- patín real: foto recortada; la cara de cada rueda es una capa que gira detrás del chasis --- */
+const PM={w:502,h:614,piso:609,rx:53,ry:73,ruedas:[[37.62,518.73],[167.15,526.71],[291.27,533.71],[415.38,539.16]]};
+const cargador=new THREE.TextureLoader();
+function tex(url,centro){const t=cargador.load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(centro)t.center.set(.5,.5);return t;}
+function texSombra(){const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");
+  const g=x.createRadialGradient(128,32,0,128,32,128);g.addColorStop(0,"rgba(120,50,20,.45)");g.addColorStop(1,"rgba(120,50,20,0)");
+  x.setTransform(1,0,0,.25,0,24);x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c);}
+const tSombra=texSombra();
+function crearPatin(tinte){
+  const g=new THREE.Group(), u=1/PM.h;                 // altura total del patín = 1
+  const cuerpo=new THREE.Mesh(new THREE.PlaneGeometry(PM.w*u,PM.h*u),
+    new THREE.MeshBasicMaterial({map:tex("assets/patin_cuerpo.png"),transparent:true,alphaTest:.35,color:tinte}));
+  cuerpo.position.set(0,(PM.piso-PM.h/2)*u,0); cuerpo.castShadow=true; g.add(cuerpo);
   g.userData.ruedas=[];
-  [.2,.4,.6,.8].forEach(x=>{
-    const w=new THREE.Group(); w.position.set(x+.1,RUEDA,0);
-    const neumatico=new THREE.Mesh(new THREE.CylinderGeometry(RUEDA,RUEDA,.1,36),mRueda); neumatico.rotation.x=Math.PI/2; w.add(neumatico);
-    for(const z of [-1,1]){
-      const disco=new THREE.Mesh(new THREE.CylinderGeometry(.088,.088,.004,28),mNaranja); disco.rotation.x=Math.PI/2; disco.position.z=z*.051; w.add(disco);
-      for(let k=0;k<6;k++){const rayo=new THREE.Mesh(new THREE.BoxGeometry(.018,.1,.004),mBlanco);
-        rayo.position.z=z*.054; const a=k/6*Math.PI*2; rayo.position.x=Math.sin(a)*.05; rayo.position.y=Math.cos(a)*.05; rayo.rotation.z=-a; w.add(rayo);}
-    }
-    const eje=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.24,10),mMetal); eje.rotation.x=Math.PI/2; w.add(eje);
-    g.add(w); g.userData.ruedas.push(w);
+  PM.ruedas.forEach(([cx,cy],i)=>{
+    const t=tex(`assets/rueda_${i}.png`,true);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(2*PM.rx*u,2*PM.ry*u),
+      new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,color:tinte}));
+    m.position.set((cx-PM.w/2)*u,(PM.piso-cy)*u,-.004); g.add(m); g.userData.ruedas.push(t);
   });
-  g.position.x=0; cuerpo.position.x=-.5; g.userData.ruedas.forEach(w=>w.position.x-=.5);
-  return sombra(g);
+  const sombraPiso=new THREE.Mesh(new THREE.PlaneGeometry(PM.w*u*1.15,.22),
+    new THREE.MeshBasicMaterial({map:tSombra,transparent:true,depthWrite:false}));
+  sombraPiso.rotation.x=-Math.PI/2; sombraPiso.position.set(.02,.004,0); g.add(sombraPiso);
+  g.userData.radio=PM.ry*u;                            // radio de rueda (en unidades del patín)
+  return g;
 }
 const escenario=new THREE.Group(); scene.add(escenario);       // gira con el puntero
 const patinGrupo=new THREE.Group(); escenario.add(patinGrupo);
-const patinA=crearPatin(), patinB=crearPatin(); patinGrupo.add(patinB,patinA);
-patinB.rotation.y=-.22;
+const patinA=crearPatin(0xffffff), patinB=crearPatin(0xe6d8cf); patinGrupo.add(patinB,patinA);
 
 /* --- tarjeta 3D --- */
 const tarjetaPivote=new THREE.Group(); escenario.add(tarjetaPivote);
@@ -247,16 +233,16 @@ function dibujarTarjeta(){
   // texto
   const fin=llego(), d=datos||{etapa:0,nombre:"",firma:""};
   const cx=v?w/2:w*.74, sz=v?w*.17:h*.17;
-  iconoRegalo(c,cx,v?h*.675:h*.33,v?w*.2:h*.24);
-  estrella(c,cx-(v?w*.2:h*.22),v?h*.66:h*.27,v?w*.03:h*.035); estrella(c,cx+(v?w*.2:h*.22),v?h*.68:h*.37,v?w*.025:h*.03);
+  iconoRegalo(c,cx,v?h*.16:h*.33,v?w*.17:h*.24);
+  estrella(c,cx-(v?w*.2:h*.22),v?h*.15:h*.27,v?w*.03:h*.035); estrella(c,cx+(v?w*.2:h*.22),v?h*.18:h*.37,v?w*.025:h*.03);
   c.textAlign="center"; c.fillStyle="#a8421e"; c.font=`900 ${sz}px ${f}`;
-  c.fillText(fin?"¡Llegó!":"¡Sorpresa!",cx,v?h*.795:h*.6);
-  corazon(c,cx,v?h*.835:h*.675,v?w*.05:h*.05,"#f47b45");
+  c.fillText(fin?"¡Llegó!":"¡Sorpresa!",cx,v?h*.33:h*.6);
+  corazon(c,cx,v?h*.36:h*.675,v?w*.05:h*.05,"#f47b45");
   c.font=`600 ${v?w*.058:h*.06}px ${f}`; c.fillStyle="#a8421e";
-  c.fillText(fin?"Tu regalo te espera":"Alguien pensó en ti",cx,v?h*.885:h*.75);
+  c.fillText(fin?"Tu regalo te espera":"Alguien pensó en ti",cx,v?h*.405:h*.75);
   const txt=fin?"¡Tu regalo ya llegó!":"Estado: "+ETAPAS[Math.min(d.etapa,3)];
   c.font=`700 ${v?w*.045:h*.043}px ${f}`;
-  const tw=c.measureText(txt).width+(v?w*.08:h*.1), ch=v?h*.05:h*.085, cy=v?h*.91:h*.8;
+  const tw=c.measureText(txt).width+(v?w*.08:h*.1), ch=v?h*.045:h*.085, cy=v?h*.425:h*.8;
   c.fillStyle="#f47b45"; rr(c,cx-tw/2,cy,tw,ch,ch/2); c.fill();
   c.fillStyle="#fff"; c.fillText(txt,cx,cy+ch/2+2);
   cardTex.needsUpdate=true;
@@ -272,9 +258,9 @@ function layout(){
   const d=Math.max(dW,dH);
   const nuevo=!L.W||L.vertical!==vertical;
   L={W,H,vertical,d,asp,
-     panel: vertical?[.06,.15,.88,.46]:[.03,.22,.46,.70]};
-  L.skateX = vertical?0:-W/2+W*(L.panel[0]+L.panel[2]/2);
-  L.skateLen = vertical?W*.62:W*L.panel[2]*.78;
+     panel: vertical?[.06,.5,.88,.47]:[.03,.22,.46,.70]};
+  L.skateH = vertical?H*.5:H*.8;
+  L.skateX = (vertical?0:-W/2+W*(L.panel[0]+L.panel[2]/2))+.2*L.skateH;
   L.halfView = d*tan*asp;
   L.xStart = -(L.halfView+2.4);
   const sc=Math.min(1,L.halfView*2*.6/2.5, (d*tan*2)*.44/2.9);
@@ -287,8 +273,8 @@ function construirTarjeta(){
   const cv=document.createElement("canvas"); cv.width=v?1536:2048; cv.height=v?2048:Math.round(2048*H/W);
   cardCtx=cv.getContext("2d");
   cardTex=new THREE.CanvasTexture(cv); cardTex.colorSpace=THREE.SRGBColorSpace; cardTex.anisotropy=8;
-  cardTex.repeat.set(1/W,1/H); cardTex.offset.set(.5,0);
-  const sh=rrShape(W,H,.12); sh.getPoints; // centrado en 0,0 → se desplaza a base en y=0
+  cardTex.repeat.set(1/W,1/H); cardTex.offset.set(.5,.5);
+  const sh=rrShape(W,H,.12); // centrado en 0,0; la geometría se sube para que la base quede en y=0
   const geo=new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:2,curveSegments:8});
   geo.translate(0,H/2,-.02);
   const front=new THREE.MeshStandardMaterial({map:cardTex,roughness:.5});
@@ -354,19 +340,19 @@ function aplicar(t,reloj){
   tarjetaPivote.rotation.x=-(Math.PI/2)*(1-eBack(pc));
   tarjetaPivote.scale.setScalar(.75+.25*eOut(pc));
   // patines
-  const sk=L_.skateLen, esP=sk/1.05;
   patinGrupo.visible=abierto&&t>2.5;
-  const dist=(p)=>(L_.skateX-L_.xStart)*eOut(p);
+  const total=L_.skateX-L_.xStart, dist=p=>total*eOut(p);
   const pa=cl(t,2.6,5.4), pb=cl(t,2.75,5.55);
-  const dt=Math.max(0,t-5.5), balanceo=abierto?.05*Math.exp(-dt*3)*Math.sin(dt*9):0;
-  patinGrupo.scale.setScalar(esP);
-  patinA.position.set(L_.xStart+dist(pa),0,.4); patinA.rotation.z=-.05*(1-pa)+balanceo;
-  patinB.position.set(L_.xStart+dist(pb)-.55*esP,0,-.25); patinB.rotation.z=-.05*(1-pb)+balanceo;
-  patinGrupo.position.set(0,0,0);
-  // las posiciones están en unidades de mundo; el grupo escalado las multiplica → compensar
-  patinA.position.x/=esP; patinB.position.x/=esP; patinA.position.z/=esP; patinB.position.z/=esP;
-  const girar=(pt,dm)=>{const a=dm/(RUEDA*esP); pt.userData.ruedas.forEach(w=>w.rotation.z=-a);};
-  girar(patinA,dist(pa)); girar(patinB,dist(pb));
+  const dt=Math.max(0,t-5.5), balanceo=abierto?.03*Math.exp(-dt*3)*Math.sin(dt*9):0;
+  const colocar=(pt,esc,p,dx,z)=>{
+    pt.scale.setScalar(esc);
+    pt.position.set(L_.xStart+dist(p)+dx,0,z); pt.rotation.z=-.04*(1-p)+balanceo;
+    const r=pt.userData.radio*esc, bruto=total/r, k=Math.max(1,Math.round(bruto/(2*Math.PI)))*2*Math.PI/bruto;
+    const ang=dist(p)/r*k;                              // termina en vueltas completas: en reposo queda igual a la foto
+    pt.userData.ruedas.forEach(tx=>tx.rotation=ang);
+  };
+  colocar(patinA,L_.skateH,pa,0,.5);
+  colocar(patinB,L_.skateH*.96,pb,-.42*L_.skateH,.18);
   // cámara
   const pcam=eIO(abierto?cl(t,1.8,3.2):0);
   const lookY=THREE.MathUtils.lerp(1.0*L_.boxScale+.15,L_.H*.36,pcam);
@@ -392,7 +378,7 @@ $("saltar").onclick=()=>{t0=performance.now()-T_FIN*1000;};
 $("verEstado").onclick=()=>{$("hoja").classList.add("abierta");};
 $("cerrar").onclick=()=>{$("hoja").classList.remove("abierta");};
 
-addEventListener("pointermove",e=>{objY=(e.clientX/innerWidth-.5)*.55; objX=(e.clientY/innerHeight-.5)*.18;});
+addEventListener("pointermove",e=>{objY=(e.clientX/innerWidth-.5)*.22; objX=(e.clientY/innerHeight-.5)*.08;});
 addEventListener("resize",layout);
 
 function bucle(ms){
