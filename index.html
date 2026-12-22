@@ -274,13 +274,24 @@ function dibujarTarjeta(){
   const cx=v?w/2:w*.74, sz=v?w*.13:h*.15;
   iconoRegalo(c,cx,v?h*.145:h*.3,v?w*.15:h*.22);
   estrella(c,cx-(v?w*.2:h*.22),v?h*.15:h*.27,v?w*.03:h*.035); estrella(c,cx+(v?w*.2:h*.22),v?h*.18:h*.37,v?w*.025:h*.03);
-  c.textAlign="center"; c.fillStyle="#a8421e"; c.font=`900 ${sz}px ${f}`;
-  const t1=fin?"¡Llegó!":"¡Ábrelo,", t2=fin?"Tu regalo te espera":"preciosa!";
-  const y1=v?h*.265:h*.56, y2=v?h*.365:h*.71;
-  c.fillText(t1,cx,y1);
-  c.font=fin?`700 ${sz*.45}px ${f}`:`900 ${sz}px ${f}`; c.fillText(t2,cx,y2);
-  const tw2=c.measureText(t2).width, ch2=fin?sz*.45:sz;
-  corazon(c,cx+tw2/2+ch2*.45,y2-ch2*.05,ch2*.4,"#f47b45");
+  c.textAlign="center"; c.fillStyle="#a8421e";
+  if(fin){
+    c.font=`900 ${sz}px ${f}`;
+    const t1="¡Llegó!", t2="Tu regalo te espera", y1=v?h*.265:h*.56, y2=v?h*.365:h*.71;
+    c.fillText(t1,cx,y1);
+    c.font=`700 ${sz*.45}px ${f}`; c.fillText(t2,cx,y2);
+    const tw2=c.measureText(t2).width, ch2=sz*.45;
+    corazon(c,cx+tw2/2+ch2*.45,y2-ch2*.05,ch2*.4,"#f47b45");
+  }else{
+    // su juego: "suponiendo que te regalo esto…" → esta vez es de verdad
+    const lineas=["Ya no es","suponiendo,","preciosa"], ancho=v?w*.8:w*.42;
+    let t=v?w*.12:h*.13; c.font=`900 ${t}px ${f}`;
+    t=Math.min(t,t*ancho/Math.max(...lineas.map(l=>c.measureText(l).width))); c.font=`900 ${t}px ${f}`;
+    const y0=v?h*.255:h*.525, paso=t*1.02;
+    lineas.forEach((l,i)=>c.fillText(l,cx,y0+i*paso));
+    const tw=c.measureText(lineas[2]).width, yU=y0+2*paso;
+    corazon(c,cx+tw/2+t*.45,yU-t*.05,t*.4,"#f47b45");
+  }
   cardTex.needsUpdate=true;
 }
 
