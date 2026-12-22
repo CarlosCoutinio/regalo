@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Una sorpresa para ti</title>
+<style>
+  :root{--crema:#fff1e8;--durazno:#ffd9c2;--naranja:#f47b45;--cafe:#a8421e;--blanco:#fffaf6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(160deg,var(--crema),var(--durazno));color:var(--cafe);min-height:100vh}
+  .pantalla{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+  #portada img{width:min(92vw,760px);border-radius:24px;box-shadow:0 12px 40px #a8421e33}
+  button.cta{margin-top:24px;background:var(--naranja);color:#fff;border:0;border-radius:999px;padding:16px 34px;font-size:1.15rem;font-weight:700;cursor:pointer;box-shadow:0 8px 20px #f47b4566;animation:latido 1.6s infinite}
+  @keyframes latido{50%{transform:scale(1.06)}}
+  #seguimiento{display:none;padding:28px 18px 60px;max-width:640px;margin:0 auto}
+  h1{font-size:1.7rem;margin:.2em 0}
+  .tarjeta{background:var(--blanco);border-radius:22px;padding:22px;box-shadow:0 8px 28px #a8421e22;margin-top:18px}
+  .hero{width:100%;border-radius:16px;display:block}
+  .mensaje{font-size:1.15rem;line-height:1.5;margin:0}
+  .etapas{list-style:none;padding:0;margin:0;position:relative}
+  .etapas li{display:flex;align-items:center;gap:14px;padding:11px 0;opacity:.45;font-weight:600}
+  .etapas li .punto{width:26px;height:26px;border-radius:50%;border:3px solid var(--naranja);background:#fff;flex:none;display:grid;place-items:center;font-size:.8rem;color:#fff}
+  .etapas li.hecha{opacity:1}
+  .etapas li.hecha .punto{background:var(--naranja)}
+  .etapas li.actual{opacity:1;color:var(--naranja)}
+  .etapas li.actual .punto{animation:pulso 1.4s infinite}
+  @keyframes pulso{0%{box-shadow:0 0 0 0 #f47b4599}100%{box-shadow:0 0 0 14px #f47b4500}}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  .evento{border-left:3px solid var(--naranja);padding:2px 0 2px 12px;margin:0 0 14px;text-align:left}
+  .evento small{display:block;opacity:.7}
+  #fuegos{position:fixed;inset:0;pointer-events:none;z-index:5}
+  .firma{text-align:center;margin-top:26px;opacity:.8}
+  #error{color:#a00;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<canvas id="fuegos"></canvas>
+
+<section id="portada" class="pantalla">
+  <img src="patin.jpeg" alt="¡Sorpresa! Alguien pensó en ti">
+  <button class="cta" id="abrir">Toca para ver tu sorpresa 🎁</button>
+</section>
+
+<main id="seguimiento">
+  <h1 id="saludo"></h1>
+  <div class="tarjeta">
+    <img class="hero" src="patin.jpeg" alt="Tu regalo">
+    <p class="mensaje" id="mensaje" style="margin-top:16px"></p>
+  </div>
+  <div class="tarjeta">
+    <h2>Estado de tu regalo</h2>
+    <ul class="etapas" id="etapas"></ul>
+  </div>
+  <div class="tarjeta" id="bitacora">
+    <h2>Novedades</h2>
+    <div id="eventos"></div>
+  </div>
+  <p class="firma" id="firma"></p>
+  <p id="error"></p>
+</main>
+
+<script>
+const ETAPAS=["Pedido confirmado","El proveedor lo envió","En camino","En espera (fiestas decembrinas)","¡Llegó! 🎉"];
+const $=id=>document.getElementById(id);
+let datos=null,yaMostro=false;
+
+async function cargar(){
+  try{
+    const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)throw new Error(r.status);
+    datos=await r.json();
+  }catch(e){
+    $("error").textContent="No pude cargar la información. Revisa tu conexión e intenta de nuevo.";
+    return;
+  }
+  pintar();
+}
+
+function pintar(){
+  const d=datos, fin=d.etapa>=ETAPAS.length-1;
+  $("saludo").textContent=fin?`¡Sorpresa, ${d.nombre}! 🎉`:`Hola, ${d.nombre} 💛`;
+  $("mensaje").textContent=fin?d.mensajeFinal:d.mensaje;
+  $("etapas").innerHTML=ETAPAS.map((t,i)=>{
+    const c=i<d.etapa?"hecha":i===d.etapa?"actual":"";
+    return `<li class="${c}"><span class="punto">${i<=d.etapa?"✓":""}</span>${t}</li>`;
+  }).join("");
+  const ev=[...(d.eventos||[])].reverse();
+  $("eventos").innerHTML=ev.length?ev.map(e=>`<div class="evento"><small></small><span></span></div>`).join(""):"<p>Aún sin novedades.</p>";
+  [...$("eventos").children].forEach((el,i)=>{
+    if(!ev[i])return;
+    el.firstChild.textContent=ev[i].fecha;
+    el.lastChild.textContent=ev[i].texto;
+  });
+  $("firma").textContent=d.firma?`Con amor, ${d.firma}`:"";
+  if(fin&&!yaMostro&&$("seguimiento").style.display==="block"){yaMostro=true;fuegosArtificiales();}
+}
+
+$("abrir").onclick=()=>{
+  $("portada").style.display="none";
+  $("seguimiento").style.display="block";
+  window.scrollTo(0,0);
+  if(datos)pintar();
+};
+cargar();
+setInterval(cargar,60000);
+
+/* Fuegos artificiales */
+function fuegosArtificiales(){
+  const c=$("fuegos"),x=c.getContext("2d");
+  const fit=()=>{c.width=innerWidth;c.height=innerHeight};fit();addEventListener("resize",fit);
+  const colores=["#f47b45","#ffb27a","#ffd54a","#ff6f91","#fff"];
+  let p=[],fin=Date.now()+9000,ultimo=0;
+  function estallido(){
+    const cx=Math.random()*c.width,cy=Math.random()*c.height*.55+40,col=colores[Math.random()*colores.length|0];
+    for(let i=0;i<70;i++){const a=Math.random()*6.283,v=Math.random()*5+1.5;
+      p.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:1,col});}
+  }
+  (function f(t){
+    x.clearRect(0,0,c.width,c.height);
+    if(Date.now()<fin&&t-ultimo>450){estallido();ultimo=t}
+    p=p.filter(q=>q.v>0);
+    for(const q of p){q.x+=q.vx;q.y+=q.vy;q.vy+=.05;q.vx*=.99;q.v-=.012;
+      x.globalAlpha=Math.max(q.v,0);x.fillStyle=q.col;x.beginPath();x.arc(q.x,q.y,2.6,0,6.283);x.fill();}
+    x.globalAlpha=1;
+    if(p.length||Date.now()<fin)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);
+  })(0);
+}
+</script>
+</body>
+</html>
