@@ -31,6 +31,7 @@
   .fila .cta{padding:15px 26px;font-size:1.12rem;pointer-events:auto}
   .cta.sec{background:#fffaf6;color:var(--cafe);box-shadow:0 8px 20px #a8421e33}
   .fila .oculto{display:none}
+  #sonido{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:11;width:46px;height:46px;border-radius:50%;border:0;background:#fffaf6cc;font-size:1.3rem;box-shadow:0 4px 14px #a8421e33;transition:opacity .5s}
   #saltar{background:none;border:0;color:var(--cafe);opacity:.65;text-decoration:underline;font-size:.95rem;padding:10px}
   .oculto{opacity:0!important;pointer-events:none!important;visibility:hidden}
   #hoja{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:88vh;overflow:auto;background:var(--blanco);
@@ -73,6 +74,7 @@
 <canvas id="fuegos"></canvas>
 <div id="destello"></div>
 
+<button id="sonido" class="oculto" aria-label="Silenciar">🔊</button>
 <div class="ui" id="titulo"><h1 id="tituloH"></h1><p>Tienes una sorpresa esperándote</p></div>
 <div class="ui abajo"><button class="cta" id="abrir">Abrir regalo 🎁</button></div>
 <div class="ui abajo"><button id="saltar" class="oculto">Saltar animación</button></div>
@@ -434,16 +436,108 @@ function aplicar(t,reloj){
   $("otraVez").classList.toggle("oculto",!libre);
 }
 
+/* ---------- sonido: todo sintetizado aquí mismo (sin archivos, sin copyright) ---------- */
+let AC=null, master=null, bus=null, eco=null, ruido=null, silencio=localStorage.getItem("silencio")==="1";
+const m2f=m=>440*Math.pow(2,(m-69)/12);
+function iniciarAudio(){
+  if(AC){ if(AC.state==="suspended")AC.resume(); return; }
+  try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  master=AC.createGain(); master.gain.value=silencio?0:1; master.connect(AC.destination);
+  const comp=AC.createDynamicsCompressor(); comp.connect(master);
+  bus=AC.createGain(); bus.connect(comp);
+  eco=AC.createDelay(1); eco.delayTime.value=.33; const fb=AC.createGain(); fb.gain.value=.32; const lp=AC.createBiquadFilter(); lp.frequency.value=2200;
+  eco.connect(lp); lp.connect(fb); fb.connect(eco); const ecoSal=AC.createGain(); ecoSal.gain.value=.5; lp.connect(ecoSal); ecoSal.connect(comp);
+  ruido=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate); const d=ruido.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function env(g,t,a,pico,dur){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(pico,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+dur); }
+function tono(f,t,dur,{tipo="sine",vol=.2,a=.005,dest=bus,eco:e=0,hasta=null,pan=0}={}){
+  const o=AC.createOscillator(), g=AC.createGain(); o.type=tipo; o.frequency.setValueAtTime(f,t);
+  if(hasta)o.frequency.exponentialRampToValueAtTime(hasta,t+dur);
+  env(g,t,a,vol,dur); let n=g;
+  if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);n=p;}
+  o.connect(g); n.connect(dest); if(e){const s=AC.createGain();s.gain.value=e;n.connect(s);s.connect(eco);}
+  o.start(t); o.stop(t+dur+.05);
+}
+function soplo(t,dur,{vol=.2,f=1200,q=1,hasta=null,tipo="bandpass",dest=bus}={}){
+  const s=AC.createBufferSource(); s.buffer=ruido; s.loop=true; const fl=AC.createBiquadFilter(); fl.type=tipo; fl.Q.value=q;
+  fl.frequency.setValueAtTime(f,t); if(hasta)fl.frequency.exponentialRampToValueAtTime(hasta,t+dur);
+  const g=AC.createGain(); env(g,t,Math.min(.05,dur/3),vol,dur); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t); s.stop(t+dur+.05);
+}
+// música: cajita musical C–Am–F–G (progresión común, composición propia)
+let musica=null, sigT=0, paso=0;
+const PROG=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]], PATRON=[0,2,4,5,3,4,2,1], VAR=[0,2,4,3,5,4,3,2];
+function iniciarMusica(){
+  if(!AC||musica)return;
+  musica=AC.createGain(); musica.gain.setValueAtTime(0,AC.currentTime); musica.gain.linearRampToValueAtTime(.55,AC.currentTime+4); musica.connect(bus);
+  sigT=AC.currentTime+.1; paso=0;
+  setInterval(()=>{
+    while(sigT<AC.currentTime+.4){
+      const comp=Math.floor(paso/8)%4, ch=PROG[comp], i=paso%8, vuelta=Math.floor(paso/32);
+      const tonos=[...ch,...ch.map(n=>n+12)], pat=vuelta%2?VAR:PATRON;
+      const f=m2f(tonos[pat[i]]+12);
+      tono(f,sigT,.9,{vol:.07,eco:.5,dest:musica}); tono(f*2,sigT,.35,{vol:.018,dest:musica});       // cajita
+      if(i===0){ tono(m2f(ch[0]-12),sigT,1.9,{vol:.06,a:.08,dest:musica});                            // bajo
+        for(const n of ch) tono(m2f(n),sigT,2.0,{tipo:"triangle",vol:.012,a:.6,dest:musica}); }      // colchón
+      if(i===6&&vuelta%2) tono(m2f(tonos[5]+24),sigT,.6,{vol:.02,eco:.6,dest:musica});               // destellito
+      sigT+=.25; paso++;
+    }
+  },100);
+}
+const SFX={
+  clic(){ if(!AC)return; const t=AC.currentTime; tono(880,t,.09,{vol:.14,hasta:1320}); tono(1760,t+.05,.12,{vol:.06,eco:.3}); },
+  abrir(t){ for(let i=0;i<7;i++) tono(m2f(72+[0,4,7,12,16,19,24][i]),t+i*.06,.7,{vol:.08,eco:.5});
+            soplo(t,.9,{vol:.25,f:500,hasta:5000,q:.7}); tono(160,t,.25,{vol:.25,hasta:60}); },
+  golpe(t,v=1){ tono(130,t,.18,{vol:.35*v,hasta:45}); soplo(t,.08,{vol:.12*v,f:300,tipo:"lowpass"}); },
+  whoosh(t,v=1){ soplo(t,.35,{vol:.22*v,f:400,hasta:2500,q:1.2}); },
+  formula1(t,dur,{f0=330,pico=470,f1=210,centro=.5,v=1}={}){           // motor + efecto Doppler + paneo izq→der
+    const tc=t+dur*centro, fin=t+dur;
+    const o=AC.createOscillator(), o2=AC.createOscillator(), lfo=AC.createOscillator(), lg=AC.createGain();
+    o.type="sawtooth"; o2.type="square"; lfo.frequency.value=34; lg.gain.value=14; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    for(const [osc,k] of [[o,1],[o2,.5]]){ osc.frequency.setValueAtTime(f0*k,t); osc.frequency.linearRampToValueAtTime(pico*k,tc); osc.frequency.exponentialRampToValueAtTime(f1*k,fin); }
+    const lp=AC.createBiquadFilter(); lp.type="lowpass"; lp.frequency.setValueAtTime(900,t); lp.frequency.linearRampToValueAtTime(3200,tc); lp.frequency.linearRampToValueAtTime(700,fin);
+    const g=AC.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.2*v,tc); g.gain.exponentialRampToValueAtTime(.0001,fin);
+    const mix=AC.createGain(); mix.gain.value=.6; o.connect(lp); o2.connect(mix); mix.connect(lp); lp.connect(g);
+    let n=g; if(AC.createStereoPanner){const p=AC.createStereoPanner(); p.pan.setValueAtTime(-.9,t); p.pan.linearRampToValueAtTime(.9,fin); g.connect(p); n=p;}
+    n.connect(bus);
+    soplo(t,dur,{vol:.12*v,f:600,hasta:1800,q:.8});
+    for(const x of [o,o2,lfo]){x.start(t);x.stop(fin+.05);}
+  },
+  rechinido(t,dur){ soplo(t,dur,{vol:.16,f:3200,q:9,hasta:2600}); tono(2400,t,dur,{tipo:"sawtooth",vol:.02,hasta:1900}); },
+  boing(){ if(!AC)return; const t=AC.currentTime; tono(260,t,.35,{vol:.16,hasta:720}); tono(520,t+.12,.3,{vol:.06,hasta:340,eco:.3}); },
+  silbido(t){ tono(900,t,.55,{vol:.05,hasta:2100}); },
+  estallido(){ if(!AC)return; const t=AC.currentTime, pan=Math.random()*1.4-.7;
+    soplo(t,1.2,{vol:.45,f:900,hasta:120,tipo:"lowpass"}); tono(90,t,.4,{vol:.3,hasta:40,pan});
+    for(let i=0;i<14;i++) soplo(t+.15+Math.random()*.9,.03,{vol:.08,f:3000+Math.random()*3000,q:3}); },
+};
+// sonidos de cada truco (en segundos relativos al inicio del truco)
+function sonidoTruco(t){
+  const tr=TRUCOS[truco], d=tr.dur;
+  if(tr.nombre==="frenada"){ SFX.formula1(t,.85,{f0:330,pico:460,f1:300,centro:.55}); SFX.rechinido(t+.4,.45);
+    SFX.formula1(t+1.05,.85,{f0:200,pico:420,f1:260,centro:.6,v:.9}); return; }
+  SFX.formula1(t,d,{centro:tr.nombre==="cruce"?.5:.45});
+  if(tr.nombre==="mortal"){ SFX.whoosh(t+.55); SFX.golpe(t+1.12,.8); }
+  if(tr.nombre==="giro 360"){ SFX.whoosh(t+.5); SFX.golpe(t+1.1,.8); }
+}
+let secuencia=0;
+function sonidoIntro(){                      // se programa todo al abrir, alineado con la animación
+  if(!AC)return; const base=AC.currentTime, id=++secuencia;
+  SFX.abrir(base+.8); setTimeout(()=>{ if(id===secuencia&&AC) sonidoTruco(AC.currentTime); },2300);
+  const tc=T_CAE(); [[.5,1],[.9,.6],[1.14,.35]].forEach(([dt,v])=>{ SFX.golpe(base+tc+dt,v); SFX.golpe(base+tc+dt+.07,v*.7); });
+}
+$("sonido").onclick=e=>{ e.stopPropagation(); silencio=!silencio; localStorage.setItem("silencio",silencio?"1":"0");
+  $("sonido").textContent=silencio?"🔇":"🔊"; if(master)master.gain.setTargetAtTime(silencio?0:1,AC.currentTime,.05); };
+$("sonido").textContent=silencio?"🔇":"🔊";
+
 /* ---------- bucle y eventos ---------- */
 let t0=null, congelado=P.has("t")?parseFloat(P.get("t")):null, fuegosHechos=false;
 let rx=0,ry=0,objX=0,objY=0;
-function abrir(){ t0=performance.now(); }
+function abrir(){ t0=performance.now(); iniciarAudio(); iniciarMusica(); sonidoIntro(); }
 $("abrir").onclick=abrir;
-$("saltar").onclick=()=>{t0=performance.now()-T_FIN*1000;};
-$("verEstado").onclick=()=>{$("hoja").classList.add("abierta");};
+$("saltar").onclick=()=>{t0=performance.now()-T_FIN*1000; secuencia++; SFX.clic();};
+$("verEstado").onclick=()=>{$("hoja").classList.add("abierta"); SFX.clic();};
 let repT0=null;
-$("otraVez").onclick=()=>{truco=azar(truco); repT0=performance.now();};
-$("cerrar").onclick=()=>{$("hoja").classList.remove("abierta");};
+$("otraVez").onclick=()=>{truco=azar(truco); repT0=performance.now(); SFX.clic(); if(AC)sonidoTruco(AC.currentTime);};
+$("cerrar").onclick=()=>{$("hoja").classList.remove("abierta"); SFX.clic();};
 
 addEventListener("pointermove",e=>{objY=(e.clientX/innerWidth-.5)*.22; objX=(e.clientY/innerHeight-.5)*.08;});
 addEventListener("resize",layout);
@@ -459,7 +553,7 @@ addEventListener("pointerdown",e=>{
   if(frijol.classList.contains("oculto"))return;
   let a; do{a=ANIMS[Math.random()*ANIMS.length|0];}while(a===animPrev); animPrev=a;
   fImg.classList.remove(...ANIMS); void fImg.offsetWidth; fImg.classList.add(a);
-  corazones(e.clientX,e.clientY);
+  corazones(e.clientX,e.clientY); SFX.boing();
 });
 fImg.addEventListener("animationend",()=>fImg.classList.remove(...ANIMS));
 function corazones(x,y){
@@ -485,7 +579,7 @@ function bucle(ms){
   rx+=((listo?objX:0)-rx)*.08; ry+=((listo?objY:0)-ry)*.08;
   escenario.rotation.set(rx,ry+(listo?Math.sin(reloj*.5)*.03:0),0);
   if(tt>=T_FIN-.5&&llego()&&!fuegosHechos){fuegosHechos=true;fuegos();}
-  frijol.classList.toggle("oculto",!(tt>=1)); moverFrijol(ms);
+  frijol.classList.toggle("oculto",!(tt>=1)); $("sonido").classList.toggle("oculto",tt<0); moverFrijol(ms);
   renderer.render(scene,cam);
   requestAnimationFrame(bucle);
 }
@@ -494,7 +588,7 @@ function bucle(ms){
 function fuegos(){
   const c=$("fuegos"),x=c.getContext("2d"); c.width=innerWidth; c.height=innerHeight;
   const col=["#f47b45","#ffb27a","#ffd54a","#ff6f91","#fff"]; let p=[],fin=Date.now()+9000,ult=0;
-  function est(){const cx=Math.random()*c.width,cy=Math.random()*c.height*.5+40,k=col[Math.random()*col.length|0];
+  function est(){SFX.estallido(); if(AC&&Math.random()<.6)SFX.silbido(AC.currentTime+.1); const cx=Math.random()*c.width,cy=Math.random()*c.height*.5+40,k=col[Math.random()*col.length|0];
     for(let i=0;i<70;i++){const a=Math.random()*6.283,v=Math.random()*5+1.5;p.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,v:1,k});}}
   (function f(t){x.clearRect(0,0,c.width,c.height);
     if(Date.now()<fin&&t-ult>450){est();ult=t;}
