@@ -32,6 +32,22 @@
   .fila .cta{padding:15px 26px;font-size:1.12rem;pointer-events:auto}
   .cta.sec{background:#fffaf6;color:var(--cafe);box-shadow:0 8px 20px #a8421e33}
   .fila .oculto{display:none}
+  /* candado */
+  #candado{position:fixed;inset:0;z-index:20;display:grid;place-items:center;transition:opacity .8s;
+    background:radial-gradient(120% 90% at 50% 30%,#fff7f0 0%,var(--crema) 40%,var(--durazno) 100%)}
+  #candado.abierto{opacity:0;pointer-events:none}
+  #candado .caja{background:var(--blanco);border-radius:26px;padding:30px 24px 24px;width:min(90vw,370px);text-align:center;box-shadow:0 12px 40px #a8421e33}
+  #candado h2{margin:.2em 0 .1em;font-size:1.45rem} #candado p{margin:.3em 0}
+  #candIcono{font-size:3.2rem;display:inline-block;transition:transform .5s}
+  #candado.abierto #candIcono{transform:scale(1.4) rotate(-12deg)}
+  #codigo{display:block;width:100%;margin:18px 0 12px;font:inherit;font-size:1.7rem;font-weight:700;text-align:center;letter-spacing:.12em;
+    padding:12px;border:2px solid #f6b48f;border-radius:14px;color:var(--cafe);background:#fff}
+  #codigo:focus{outline:none;border-color:var(--naranja);box-shadow:0 0 0 4px #f47b4533}
+  #candado .cta{width:100%;animation:none}
+  .pista{font-size:.95rem;opacity:.75}
+  #candMsg{min-height:1.4em;font-weight:700;color:#c0392b}
+  .tiembla{animation:tiembla .45s}
+  @keyframes tiembla{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
   #juntitos{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;z-index:13;border:0;border-radius:999px;padding:11px 18px;font-weight:800;font-size:1rem;background:#fffaf6dd;color:var(--cafe);box-shadow:0 4px 14px #a8421e33;transition:opacity .5s,background .3s}
   #juntitos.activo{background:var(--naranja);color:#fff}
   #sonido{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:13;width:46px;height:46px;border-radius:50%;border:0;background:#fffaf6cc;font-size:1.3rem;box-shadow:0 4px 14px #a8421e33;transition:opacity .5s}
@@ -82,6 +98,19 @@
 <canvas id="fuegos"></canvas>
 <div id="destello"></div>
 
+<div id="candado">
+  <div class="caja" id="candCaja">
+    <div id="candIcono">🔒</div>
+    <h2>Esta sorpresa es solo para ti</h2>
+    <p>Ingresa el código para abrirla</p>
+    <form id="candForm" autocomplete="off">
+      <input id="codigo" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" aria-label="Código">
+      <button class="cta" type="submit">Desbloquear</button>
+    </form>
+    <p class="pista">Pista: el día que te pedí ser mi novia 💛</p>
+    <p id="candMsg"></p>
+  </div>
+</div>
 <button id="juntitos" class="oculto">💑 Juntitos</button>
 <button id="sonido" class="oculto" aria-label="Silenciar">🔊</button>
 <div class="ui" id="titulo"><h1 id="tituloH"></h1><p>Tienes una sorpresa esperándote</p></div>
@@ -109,7 +138,44 @@ import * as THREE from "./vendor/three.module.js";
 
 const ETAPAS=["Pedido confirmado","El proveedor lo envió","En espera (fiestas decembrinas)","En camino","¡Llegó! 🎉"];
 const $=id=>document.getElementById(id);
-const P=new URLSearchParams(location.search);
+const LOCAL=location.hostname==="localhost"||location.hostname==="127.0.0.1";
+const P=new URLSearchParams(LOCAL?location.search:"");      // parámetros de prueba: solo en la compu
+
+/* ---------- candado: solo se guarda la huella SHA-256 del código, no el código ---------- */
+const HUELLA="1eec72c1364efc2a91cc8e43dce40394358aa51dd311de46cf74f9aeea02b5af";
+const normalizar=v=>{const p=v.split(/\D+/).filter(Boolean);
+  if(p.length===3){let [d,m,a]=p; if(a.length===2)a="20"+a; return d.padStart(2,"0")+m.padStart(2,"0")+a;}
+  return v.replace(/\D/g,"");};
+async function huella(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function desbloquear(conSonido){
+  $("candado").classList.add("abierto"); $("candIcono").textContent="🔓";
+  if(conSonido){ try{ iniciarAudio(); SFX.desbloqueo(); }catch(e){} }
+  setTimeout(()=>$("candado").style.display="none",900);
+}
+if(localStorage.getItem("regalo_ok")===HUELLA||(LOCAL&&P.has("t"))) desbloquear(false);   // en este dispositivo ya lo abrió
+$("codigo").addEventListener("input",e=>{                       // dd/mm/aaaa: respeta sus diagonales y pone las que falten
+  const borrando=(e.inputType||"").startsWith("delete");
+  const ps=e.target.value.replace(/[^\d\/]/g,"").replace(/\/+/g,"/").replace(/^\//,"").split("/"), out=[];
+  let resto="";
+  for(let i=0;i<ps.length&&out.length<3;i++){
+    let d=resto+ps[i]; resto="";
+    const max=out.length<2?2:4;
+    while(d.length>max&&out.length<2){ out.push(d.slice(0,max)); d=d.slice(max); }
+    out.push(d.slice(0,out.length<2?2:4));
+  }
+  let v=out.join("/");
+  if(!borrando&&out.length<3&&out[out.length-1].length===2) v+="/";
+  e.target.value=v.slice(0,10);
+  $("candMsg").textContent="";
+});
+$("candForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  let ok=false;
+  try{ ok=(await huella(normalizar($("codigo").value)))===HUELLA; }catch(err){ $("candMsg").textContent="Tu navegador no pudo verificar el código."; return; }
+  if(ok){ localStorage.setItem("regalo_ok",HUELLA); desbloquear(true); }
+  else{ const c=$("candCaja"); c.classList.remove("tiembla"); void c.offsetWidth; c.classList.add("tiembla");
+    $("candMsg").textContent="Mmm, ese no es… inténtalo otra vez 💭"; $("codigo").select(); try{ iniciarAudio(); SFX.error(); }catch(err){} }
+});
 let datos=null;
 
 /* ---------- datos ---------- */
@@ -498,6 +564,8 @@ function iniciarMusica(){
   },100);
 }
 const SFX={
+  desbloqueo(){ if(!AC)return; const t=AC.currentTime; [0,4,7,12].forEach((n,i)=>tono(m2f(67+n),t+i*.09,.6,{vol:.09,eco:.5})); tono(1200,t,.06,{tipo:"square",vol:.04}); },
+  error(){ if(!AC)return; const t=AC.currentTime; tono(220,t,.18,{tipo:"triangle",vol:.12,hasta:180}); tono(196,t+.18,.25,{tipo:"triangle",vol:.12,hasta:150}); },
   clic(){ if(!AC)return; const t=AC.currentTime; tono(880,t,.09,{vol:.14,hasta:1320}); tono(1760,t+.05,.12,{vol:.06,eco:.3}); },
   abrir(t){ for(let i=0;i<7;i++) tono(m2f(72+[0,4,7,12,16,19,24][i]),t+i*.06,.7,{vol:.08,eco:.5});
             soplo(t,.9,{vol:.25,f:500,hasta:5000,q:.7}); tono(160,t,.25,{vol:.25,hasta:60}); },
