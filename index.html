@@ -59,7 +59,7 @@
 <div class="ui" id="titulo"><h1 id="tituloH"></h1><p>Tienes una sorpresa esperándote</p></div>
 <div class="ui abajo"><button class="cta" id="abrir">Abrir regalo 🎁</button></div>
 <div class="ui abajo"><button id="saltar" class="oculto">Saltar animación</button></div>
-<div class="ui abajo"><button class="cta oculto" id="verEstado">📦 Ver el estado de mi regalo</button></div>
+<div class="ui abajo"><button class="cta oculto" id="verEstado">💌 Ábrelo</button></div>
 
 <aside id="hoja" aria-label="Estado de tu regalo">
   <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
@@ -161,7 +161,7 @@ const nudo=new THREE.Mesh(new THREE.SphereGeometry(.2,24,16),mNaranja); nudo.pos
 sombra(regalo); scene.add(regalo);
 
 /* --- patín real: foto recortada; la cara de cada rueda es una capa que gira detrás del chasis --- */
-const PM={w:502,h:614,piso:609,rx:53,ry:73,ruedas:[[37.62,518.73],[167.15,526.71],[291.27,533.71],[415.38,539.16]]};
+const PM={w:519,h:614,piso:609,rx:53,ry:73,ruedas:[[54.62,518.73],[184.15,526.71],[308.27,533.71],[432.38,539.16]]};
 const cargador=new THREE.TextureLoader();
 function tex(url,centro){const t=cargador.load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(centro)t.center.set(.5,.5);return t;}
 function texSombra(){const c=document.createElement("canvas");c.width=256;c.height=64;const x=c.getContext("2d");
@@ -232,14 +232,16 @@ function dibujarTarjeta(){
   c.lineWidth=h*.006; c.strokeStyle="#f47b4555"; c.stroke();
   // texto
   const fin=llego(), d=datos||{etapa:0,nombre:"",firma:""};
-  const cx=v?w/2:w*.74, sz=v?w*.17:h*.17;
-  iconoRegalo(c,cx,v?h*.16:h*.33,v?w*.17:h*.24);
+  const cx=v?w/2:w*.74, sz=v?w*.13:h*.15;
+  iconoRegalo(c,cx,v?h*.145:h*.3,v?w*.15:h*.22);
   estrella(c,cx-(v?w*.2:h*.22),v?h*.15:h*.27,v?w*.03:h*.035); estrella(c,cx+(v?w*.2:h*.22),v?h*.18:h*.37,v?w*.025:h*.03);
   c.textAlign="center"; c.fillStyle="#a8421e"; c.font=`900 ${sz}px ${f}`;
-  c.fillText(fin?"¡Llegó!":"¡Sorpresa!",cx,v?h*.33:h*.6);
-  corazon(c,cx,v?h*.36:h*.675,v?w*.05:h*.05,"#f47b45");
-  c.font=`600 ${v?w*.058:h*.06}px ${f}`; c.fillStyle="#a8421e";
-  c.fillText(fin?"Tu regalo te espera":"Alguien pensó en ti",cx,v?h*.405:h*.75);
+  const t1=fin?"¡Llegó!":"¡Ábrelo,", t2=fin?"Tu regalo te espera":"preciosa!";
+  const y1=v?h*.265:h*.56, y2=v?h*.365:h*.71;
+  c.fillText(t1,cx,y1);
+  c.font=fin?`700 ${sz*.45}px ${f}`:`900 ${sz}px ${f}`; c.fillText(t2,cx,y2);
+  const tw2=c.measureText(t2).width, ch2=fin?sz*.45:sz;
+  corazon(c,cx+tw2/2+ch2*.45,y2-ch2*.05,ch2*.4,"#f47b45");
   const txt=fin?"¡Tu regalo ya llegó!":"Estado: "+ETAPAS[Math.min(d.etapa,3)];
   c.font=`700 ${v?w*.045:h*.043}px ${f}`;
   const tw=c.measureText(txt).width+(v?w*.08:h*.1), ch=v?h*.045:h*.085, cy=v?h*.425:h*.8;
@@ -302,7 +304,7 @@ const dummy=new THREE.Object3D();
 const cl=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
 const eOut=x=>1-Math.pow(1-x,3), eIn=x=>x*x*x, eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
 const eBack=x=>{const c1=1.4,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
-const T_FIN=6.2;
+const T_FIN=4.9;
 
 function aplicar(t,reloj){
   const L_=L;
@@ -339,20 +341,31 @@ function aplicar(t,reloj){
   tarjetaPivote.visible=abierto&&t>1.85;
   tarjetaPivote.rotation.x=-(Math.PI/2)*(1-eBack(pc));
   tarjetaPivote.scale.setScalar(.75+.25*eOut(pc));
-  // patines
-  patinGrupo.visible=abierto&&t>2.5;
-  const total=L_.skateX-L_.xStart, dist=p=>total*eOut(p);
-  const pa=cl(t,2.6,5.4), pb=cl(t,2.75,5.55);
-  const dt=Math.max(0,t-5.5), balanceo=abierto?.03*Math.exp(-dt*3)*Math.sin(dt*9):0;
-  const colocar=(pt,esc,p,dx,z)=>{
+  // patines: cruzan rápido de izquierda a derecha, salen, y caen desde arriba con dos rebotes
+  patinGrupo.visible=abierto&&t>2.25;
+  const xFin=L_.halfView+2.4, tramo=xFin-L_.xStart;
+  const techo=L_.H*.36+L_.d*tan+.4;                    // por encima del borde superior de la pantalla
+  const colocar=(pt,esc,retraso,dx,z)=>{
     pt.scale.setScalar(esc);
-    pt.position.set(L_.xStart+dist(p)+dx,0,z); pt.rotation.z=-.04*(1-p)+balanceo;
-    const r=pt.userData.radio*esc, bruto=total/r, k=Math.max(1,Math.round(bruto/(2*Math.PI)))*2*Math.PI/bruto;
-    const ang=dist(p)/r*k;                              // termina en vueltas completas: en reposo queda igual a la foto
-    pt.userData.ruedas.forEach(tx=>tx.rotation=ang);
+    const r=pt.userData.radio*esc, bruto=tramo/r, k=Math.max(1,Math.round(bruto/(2*Math.PI)))*2*Math.PI/bruto;
+    const t1=2.3+retraso, t2=t1+.75, t3=3.15+retraso;   // rodada: t1→t2 · caída desde t3
+    let x,y=0,inclina=0,aplasta=0,ang;
+    if(t<t3){                                           // rodando (lineal = rápido y parejo)
+      const p=cl(t,t1,t2); x=L_.xStart+tramo*p+dx; inclina=-.06; ang=tramo*p/r*k;
+    }else{                                              // caída + 2 rebotes; las ruedas quedan como en la foto
+      x=L_.skateX+dx; ang=tramo/r*k;
+      const T0=.5,T1=.4,T2=.24, s0=t-t3;
+      if(s0<T0){const u=s0/T0; y=techo*(1-u*u);}
+      else if(s0<T0+T1){const u=(s0-T0)/T1; y=.32*esc*4*u*(1-u);}
+      else if(s0<T0+T1+T2){const u=(s0-T0-T1)/T2; y=.1*esc*4*u*(1-u);}
+      for(const [tl,amp] of [[T0,.12],[T0+T1,.07],[T0+T1+T2,.04]]) aplasta=Math.max(aplasta,amp*Math.exp(-Math.pow((s0-tl)/.05,2)));
+    }
+    pt.position.set(x,y,z); pt.rotation.z=inclina;
+    pt.scale.set(esc*(1+aplasta*.5),esc*(1-aplasta),esc);
+    pt.userData.ruedas.forEach(tx=>tx.rotation=-ang);   // negativo = giran hacia adelante al ir a la derecha
   };
-  colocar(patinA,L_.skateH,pa,0,.5);
-  colocar(patinB,L_.skateH*.96,pb,-.42*L_.skateH,.18);
+  colocar(patinA,L_.skateH,0,0,.5);
+  colocar(patinB,L_.skateH*.96,.07,-.42*L_.skateH,.18);
   // cámara
   const pcam=eIO(abierto?cl(t,1.8,3.2):0);
   const lookY=THREE.MathUtils.lerp(1.0*L_.boxScale+.15,L_.H*.36,pcam);
@@ -376,6 +389,7 @@ function abrir(){ t0=performance.now(); }
 $("abrir").onclick=abrir;
 $("saltar").onclick=()=>{t0=performance.now()-T_FIN*1000;};
 $("verEstado").onclick=()=>{$("hoja").classList.add("abierta");};
+$("lienzo").addEventListener("click",()=>{ if(t0!==null&&(performance.now()-t0)/1000>=T_FIN-.4) $("hoja").classList.add("abierta"); });
 $("cerrar").onclick=()=>{$("hoja").classList.remove("abierta");};
 
 addEventListener("pointermove",e=>{objY=(e.clientX/innerWidth-.5)*.22; objX=(e.clientY/innerHeight-.5)*.08;});
@@ -387,10 +401,10 @@ function bucle(ms){
   const tt=Math.min(t,60);
   aplicar(tt<0?-1:tt,reloj);
   // inclinación suave con el puntero cuando ya terminó la animación
-  const listo=tt>=3.3;
+  const listo=tt>=4.4;
   rx+=((listo?objX:0)-rx)*.08; ry+=((listo?objY:0)-ry)*.08;
   escenario.rotation.set(rx,ry+(listo?Math.sin(reloj*.5)*.03:0),0);
-  if(tt>=5&&llego()&&!fuegosHechos){fuegosHechos=true;fuegos();}
+  if(tt>=4.4&&llego()&&!fuegosHechos){fuegosHechos=true;fuegos();}
   renderer.render(scene,cam);
   requestAnimationFrame(bucle);
 }
