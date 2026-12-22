@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffe6d6">
+<link rel="icon" href="data:,">
 <title>Una sorpresa para ti</title>
 <style>
   :root{--crema:#fff1e8;--durazno:#ffd9c2;--naranja:#f47b45;--cafe:#a8421e;--blanco:#fffaf6}
@@ -32,7 +33,6 @@
   .cta.sec{background:#fffaf6;color:var(--cafe);box-shadow:0 8px 20px #a8421e33}
   .fila .oculto{display:none}
   #sonido{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:11;width:46px;height:46px;border-radius:50%;border:0;background:#fffaf6cc;font-size:1.3rem;box-shadow:0 4px 14px #a8421e33;transition:opacity .5s}
-  #saltar{background:none;border:0;color:var(--cafe);opacity:.65;text-decoration:underline;font-size:.95rem;padding:10px}
   .oculto{opacity:0!important;pointer-events:none!important;visibility:hidden}
   #hoja{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:88vh;overflow:auto;background:var(--blanco);
     border-radius:26px 26px 0 0;padding:22px 20px 34px;box-shadow:0 -12px 40px #a8421e33;
@@ -57,7 +57,13 @@
   /* frijolito */
   #frijol{position:fixed;left:0;top:0;width:clamp(80px,11vw,130px);z-index:9;pointer-events:none;transition:opacity .6s;will-change:transform}
   #frijol .flota{animation:flota 2.8s ease-in-out infinite}
-  #frijol img{width:100%;display:block;filter:drop-shadow(0 8px 10px #a8421e44)}
+  #frijol img,#flor img{width:100%;display:block;filter:drop-shadow(0 8px 10px #a8421e44)}
+  .respira{animation:respira 1.9s ease-in-out infinite;transform-origin:50% 90%}
+  @keyframes respira{50%{transform:scale(1.03,.97)}}
+  #flor{position:fixed;left:0;top:0;width:clamp(80px,11vw,130px);z-index:8;pointer-events:none;display:none;will-change:transform}
+  #flor .flota{animation:flota 2.4s ease-in-out infinite}
+  .beso{position:fixed;z-index:10;pointer-events:none;font-size:30px;transform:translate(-50%,-50%);animation:beso 1.8s ease-out forwards}
+  @keyframes beso{0%{transform:translate(-50%,-50%) scale(0)}15%{transform:translate(-50%,-50%) scale(1.5)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
   @keyframes flota{50%{transform:translateY(-10px) rotate(3deg)}}
   .a-salto{animation:salto .7s cubic-bezier(.3,1.6,.5,1)}
   @keyframes salto{30%{transform:translateY(-60px) scale(1.05,.95)}60%{transform:translateY(0) scale(1.12,.86)}80%{transform:translateY(-14px)}}
@@ -77,10 +83,10 @@
 <button id="sonido" class="oculto" aria-label="Silenciar">🔊</button>
 <div class="ui" id="titulo"><h1 id="tituloH"></h1><p>Tienes una sorpresa esperándote</p></div>
 <div class="ui abajo"><button class="cta" id="abrir">Abrir regalo 🎁</button></div>
-<div class="ui abajo"><button id="saltar" class="oculto">Saltar animación</button></div>
 <div class="ui abajo fila"><button class="cta sec oculto" id="otraVez">🔁 Ver de nuevo</button><button class="cta oculto" id="verEstado">💌 Abrir</button></div>
 
-<div id="frijol" class="oculto"><div class="flota"><img id="frijolImg" src="assets/frijolito.png" alt="Frijolito"></div></div>
+<div id="frijol" class="oculto"><div class="flota"><div class="respira"><img id="frijolImg" src="assets/frijolito.png" alt="Frijolito"></div></div></div>
+<div id="flor"><div class="flota"><div class="respira"><img id="florImg" src="assets/florecita.png" alt="Florecita"></div></div></div>
 
 <aside id="hoja" aria-label="Estado de tu regalo">
   <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
@@ -348,7 +354,7 @@ const TRUCOS=[
     return {x:xa+(xb-xa)*s/1.6,y:4*.3*e*u*(1-u),ry:TAU*eIO(u),sq:.12*gauss(s,.47,.06)+.12*gauss(s,1.12,.05)};}},
 ];
 const azar=(evita)=>{let i;do{i=Math.random()*TRUCOS.length|0;}while(TRUCOS.length>1&&i===evita);return i;};
-let truco=P.has("truco")?(+P.get("truco"))%TRUCOS.length:azar(-1);
+let truco=P.has("truco")?(+P.get("truco"))%TRUCOS.length:TRUCOS.findIndex(x=>x.nombre==="frenada");   // la intro siempre es la frenada
 const T_CAE=()=>2.3+TRUCOS[truco].dur+.1;        // cuándo empiezan a caer los originales
 const T_FIN=2.3+TRUCOS[truco].dur+.1+1.14+.45;   // fin de la intro (se fija al cargar)
 let repS=null;                                    // segundos desde "Ver de nuevo" (null = no está repitiendo)
@@ -430,7 +436,6 @@ function aplicar(t,reloj){
   // interfaz
   $("titulo").classList.toggle("oculto",abierto);
   $("abrir").classList.toggle("oculto",abierto);
-  $("saltar").classList.toggle("oculto",!(abierto&&t<T_FIN-.4));
   const libre=abierto&&t>=T_FIN-.4&&repS===null&&!$("hoja").classList.contains("abierta");
   $("verEstado").classList.toggle("oculto",!libre);
   $("otraVez").classList.toggle("oculto",!libre);
@@ -503,6 +508,8 @@ const SFX={
     for(const x of [o,o2,lfo]){x.start(t);x.stop(fin+.05);}
   },
   rechinido(t,dur){ soplo(t,dur,{vol:.16,f:3200,q:9,hasta:2600}); tono(2400,t,dur,{tipo:"sawtooth",vol:.02,hasta:1900}); },
+  beso(){ if(!AC)return; const t=AC.currentTime; soplo(t,.07,{vol:.3,f:2600,q:2.5}); tono(480,t+.04,.28,{vol:.13,hasta:1150}); tono(1568,t+.2,.5,{vol:.05,eco:.6}); tono(2093,t+.32,.5,{vol:.04,eco:.6}); },
+  llega(){ if(!AC)return; const t=AC.currentTime; tono(660,t,.45,{vol:.07,hasta:1320,eco:.4}); soplo(t,.5,{vol:.08,f:800,hasta:2500}); },
   boing(){ if(!AC)return; const t=AC.currentTime; tono(260,t,.35,{vol:.16,hasta:720}); tono(520,t+.12,.3,{vol:.06,hasta:340,eco:.3}); },
   silbido(t){ tono(900,t,.55,{vol:.05,hasta:2100}); },
   estallido(){ if(!AC)return; const t=AC.currentTime, pan=Math.random()*1.4-.7;
@@ -533,7 +540,6 @@ let t0=null, congelado=P.has("t")?parseFloat(P.get("t")):null, fuegosHechos=fals
 let rx=0,ry=0,objX=0,objY=0;
 function abrir(){ t0=performance.now(); iniciarAudio(); iniciarMusica(); sonidoIntro(); }
 $("abrir").onclick=abrir;
-$("saltar").onclick=()=>{t0=performance.now()-T_FIN*1000; secuencia++; SFX.clic();};
 $("verEstado").onclick=()=>{$("hoja").classList.add("abierta"); SFX.clic();};
 let repT0=null;
 $("otraVez").onclick=()=>{truco=azar(truco); repT0=performance.now(); SFX.clic(); if(AC)sonidoTruco(AC.currentTime);};
@@ -561,10 +567,49 @@ function corazones(x,y){
     h.style.left=x+"px"; h.style.top=y+"px"; h.style.setProperty("--dx",(Math.random()*120-60)+"px"); h.style.setProperty("--d",(.8+Math.random()*.6)+"s");
     document.body.append(h); h.addEventListener("animationend",()=>h.remove());}
 }
-function moverFrijol(ms){
-  if(ms-ultimoPuntero>3500){const k=ms/1000; ftx=innerWidth*(.5+.38*Math.sin(k*.23)); fty=innerHeight*(.42+.28*Math.sin(k*.31+1));}  // sin puntero: pasea solo
-  const nx=fx+(ftx-fx)*.07, ny=fy+(fty-fy)*.07; fvx=nx-fx; fx=nx; fy=ny;
-  frijol.style.transform=`translate(${fx-frijol.offsetWidth/2}px,${fy-frijol.offsetHeight/2}px) rotate(${Math.max(-18,Math.min(18,fvx*1.2))}deg)`;
+// parpadeo: cambia por un instante a la versión con ojos cerrados
+function parpadear(img,abierto,cerrado){
+  new Image().src=cerrado;
+  const uno=()=>{img.src=cerrado; setTimeout(()=>img.src=abierto,130);};
+  (function ciclo(){ setTimeout(()=>{ uno(); if(Math.random()<.25)setTimeout(uno,260); ciclo(); },1800+Math.random()*3200); })();
+}
+parpadear(fImg,"assets/frijolito.png","assets/frijolito_parpadeo.png");
+const flor=$("flor"), florImg=$("florImg");
+parpadear(florImg,"assets/florecita.png","assets/florecita_parpadeo.png");
+
+// la florecita aparece de la nada, abraza al frijolito y le da un beso.
+// La primera vez sale unos segundos después de la intro; luego cada vez más seguido.
+let visita=null, proximaVisita=null, intervalo=30000;
+function programarVisita(ms,espera){ proximaVisita=ms+espera; }
+function moverFrijol(ms,introLista){
+  if(introLista&&proximaVisita===null&&!visita) programarVisita(ms,P.has("flor")?400:2500+Math.random()*5500);
+  if(!visita&&proximaVisita!==null&&ms>=proximaVisita&&!frijol.classList.contains("oculto")){
+    const lado=fx<innerWidth/2?1:-1;                       // llega por el lado con más espacio
+    visita={t0:ms,lado,desde:[lado>0?innerWidth+160:-160,fy-220],beso:false,giro:false};
+    proximaVisita=null; intervalo=Math.max(12000,intervalo*.8); SFX.llega();
+  }
+  let rotF=Math.max(-18,Math.min(18,fvx*1.2));
+  if(visita){
+    const e=ms-visita.t0, L1=1100, L2=2900, L3=3900, w=frijol.offsetWidth, lado=visita.lado;
+    const junto=[fx+lado*w*.8, fy+4];
+    let x,y,rot=0;
+    if(e<L1){ const p=eIO(e/L1); x=visita.desde[0]+(junto[0]-visita.desde[0])*p; y=visita.desde[1]+(junto[1]-visita.desde[1])*p-Math.sin(Math.PI*p)*90; rot=-lado*15*(1-p); }
+    else if(e<L2){ const q=(e-L1)/(L2-L1), cerca=Math.sin(Math.PI*cl(q,.15,.55));     // se acerca para el beso
+      x=junto[0]-lado*w*.2*cerca; y=junto[1]; rot=-lado*(8+6*cerca); rotF=lado*(6+8*cerca);
+      if(!visita.beso&&q>.32){ visita.beso=true; SFX.beso();
+        const b=document.createElement("span"); b.className="beso"; b.textContent="💋";
+        b.style.left=(fx+lado*w*.22)+"px"; b.style.top=(fy-w*.15)+"px"; document.body.append(b); b.addEventListener("animationend",()=>b.remove());
+        corazones(fx+lado*w*.3,fy-w*.3); fImg.classList.remove(...ANIMS); void fImg.offsetWidth; fImg.classList.add("a-latido"); } }
+    else if(e<L3){ const p=eIn((e-L2)/(L3-L2)); x=junto[0]+(visita.desde[0]-junto[0])*p; y=junto[1]+(visita.desde[1]-junto[1])*p-Math.sin(Math.PI*p)*60; rot=lado*20*p;
+      if(!visita.giro){ visita.giro=true; fImg.classList.remove(...ANIMS); void fImg.offsetWidth; fImg.classList.add("a-giro"); corazones(fx,fy-w*.4); } }
+    else { visita=null; flor.style.display="none"; programarVisita(ms,intervalo*(.7+Math.random()*.6)); }
+    if(visita){ flor.style.display="block";
+      flor.style.transform=`translate(${x-flor.offsetWidth/2}px,${y-flor.offsetHeight/2}px) rotate(${rot}deg) scaleX(${lado>0?-1:1})`; }
+  }else{
+    if(ms-ultimoPuntero>3500){const k=ms/1000; ftx=innerWidth*(.5+.38*Math.sin(k*.23)); fty=innerHeight*(.42+.28*Math.sin(k*.31+1));}  // sin puntero: pasea solo
+    const nx=fx+(ftx-fx)*.07, ny=fy+(fty-fy)*.07; fvx=nx-fx; fx=nx; fy=ny;
+  }
+  frijol.style.transform=`translate(${fx-frijol.offsetWidth/2}px,${fy-frijol.offsetHeight/2}px) rotate(${rotF}deg)`;
 }
 
 function bucle(ms){
@@ -579,7 +624,7 @@ function bucle(ms){
   rx+=((listo?objX:0)-rx)*.08; ry+=((listo?objY:0)-ry)*.08;
   escenario.rotation.set(rx,ry+(listo?Math.sin(reloj*.5)*.03:0),0);
   if(tt>=T_FIN-.5&&llego()&&!fuegosHechos){fuegosHechos=true;fuegos();}
-  frijol.classList.toggle("oculto",!(tt>=1)); $("sonido").classList.toggle("oculto",tt<0); moverFrijol(ms);
+  frijol.classList.toggle("oculto",!(tt>=1)); $("sonido").classList.toggle("oculto",tt<0); moverFrijol(ms,tt>=T_FIN-.4);
   renderer.render(scene,cam);
   requestAnimationFrame(bucle);
 }
