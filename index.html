@@ -270,7 +270,7 @@ function dibujarTarjeta(){
   c.fillStyle=pg; rr(c,px,py,pw,ph,h*.05); c.fill();
   c.lineWidth=h*.006; c.strokeStyle="#f47b4555"; c.stroke();
   // texto
-  const fin=llego(), d=datos||{etapa:0,nombre:"",firma:""};
+  const fin=llego();
   const cx=v?w/2:w*.74, sz=v?w*.13:h*.15;
   iconoRegalo(c,cx,v?h*.145:h*.3,v?w*.15:h*.22);
   estrella(c,cx-(v?w*.2:h*.22),v?h*.15:h*.27,v?w*.03:h*.035); estrella(c,cx+(v?w*.2:h*.22),v?h*.18:h*.37,v?w*.025:h*.03);
@@ -281,11 +281,6 @@ function dibujarTarjeta(){
   c.font=fin?`700 ${sz*.45}px ${f}`:`900 ${sz}px ${f}`; c.fillText(t2,cx,y2);
   const tw2=c.measureText(t2).width, ch2=fin?sz*.45:sz;
   corazon(c,cx+tw2/2+ch2*.45,y2-ch2*.05,ch2*.4,"#f47b45");
-  const txt=fin?"¡Tu regalo ya llegó!":"Estado: "+ETAPAS[Math.min(d.etapa,3)];
-  c.font=`700 ${v?w*.045:h*.043}px ${f}`;
-  const tw=c.measureText(txt).width+(v?w*.08:h*.1), ch=v?h*.045:h*.085, cy=v?h*.425:h*.8;
-  c.fillStyle="#f47b45"; rr(c,cx-tw/2,cy,tw,ch,ch/2); c.fill();
-  c.fillStyle="#fff"; c.fillText(txt,cx,cy+ch/2+2);
   cardTex.needsUpdate=true;
 }
 
