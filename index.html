@@ -32,7 +32,7 @@
   .fila .cta{padding:15px 26px;font-size:1.12rem;pointer-events:auto}
   .cta.sec{background:#fffaf6;color:var(--cafe);box-shadow:0 8px 20px #a8421e33}
   .fila .oculto{display:none}
-  #sonido{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:11;width:46px;height:46px;border-radius:50%;border:0;background:#fffaf6cc;font-size:1.3rem;box-shadow:0 4px 14px #a8421e33;transition:opacity .5s}
+  #sonido{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:13;width:46px;height:46px;border-radius:50%;border:0;background:#fffaf6cc;font-size:1.3rem;box-shadow:0 4px 14px #a8421e33;transition:opacity .5s}
   .oculto{opacity:0!important;pointer-events:none!important;visibility:hidden}
   #hoja{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:88vh;overflow:auto;background:var(--blanco);
     border-radius:26px 26px 0 0;padding:22px 20px 34px;box-shadow:0 -12px 40px #a8421e33;
@@ -55,14 +55,14 @@
   #hoja img{width:100%;border-radius:16px;display:block;margin:12px 0}
   #error{color:#a00;text-align:center;font-weight:600}
   /* frijolito */
-  #frijol{position:fixed;left:0;top:0;width:clamp(80px,11vw,130px);z-index:9;pointer-events:none;transition:opacity .6s;will-change:transform}
+  #frijol{position:fixed;left:0;top:0;width:clamp(80px,11vw,130px);z-index:10;pointer-events:none;transition:opacity .6s;will-change:transform}
   #frijol .flota{animation:flota 2.8s ease-in-out infinite}
   #frijol img,#flor img{width:100%;display:block;filter:drop-shadow(0 8px 10px #a8421e44)}
   .respira{animation:respira 1.9s ease-in-out infinite;transform-origin:50% 90%}
   @keyframes respira{50%{transform:scale(1.03,.97)}}
-  #flor{position:fixed;left:0;top:0;width:clamp(80px,11vw,130px);z-index:8;pointer-events:none;display:none;will-change:transform}
+  #flor{position:fixed;left:0;top:0;width:clamp(80px,11vw,130px);z-index:9;pointer-events:none;display:none;will-change:transform}
   #flor .flota{animation:flota 2.4s ease-in-out infinite}
-  .beso{position:fixed;z-index:10;pointer-events:none;font-size:30px;transform:translate(-50%,-50%);animation:beso 1.8s ease-out forwards}
+  .beso{position:fixed;z-index:12;pointer-events:none;font-size:30px;transform:translate(-50%,-50%);animation:beso 1.8s ease-out forwards}
   @keyframes beso{0%{transform:translate(-50%,-50%) scale(0)}15%{transform:translate(-50%,-50%) scale(1.5)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
   @keyframes flota{50%{transform:translateY(-10px) rotate(3deg)}}
   .a-salto{animation:salto .7s cubic-bezier(.3,1.6,.5,1)}
@@ -71,7 +71,7 @@
   .a-latido{animation:latidoF .6s} @keyframes latidoF{30%{transform:scale(1.35)}55%{transform:scale(.9)}75%{transform:scale(1.12)}}
   .a-meneo{animation:meneo .7s} @keyframes meneo{20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
   .a-voltereta{animation:volt .9s ease-in-out} @keyframes volt{to{transform:rotateY(360deg)}}
-  .corazon{position:fixed;z-index:10;pointer-events:none;font-size:22px;transform:translate(-50%,-50%);animation:sube var(--d) ease-out forwards}
+  .corazon{position:fixed;z-index:12;pointer-events:none;font-size:22px;transform:translate(-50%,-50%);animation:sube var(--d) ease-out forwards}
   @keyframes sube{to{transform:translate(calc(-50% + var(--dx)),-130px) scale(1.4);opacity:0}}
 </style>
 </head>
