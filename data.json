@@ -1,0 +1,10 @@
+{
+  "nombre": "mi amor",
+  "firma": "Carlos",
+  "etapa": 1,
+  "mensaje": "Tu regalo ya está en camino. Cada día está más cerca de ti.",
+  "mensajeFinal": "¡Tu regalo ya llegó! Te espera con muchas ansias. Te amo.",
+  "eventos": [
+    { "fecha": "2026-12-22", "texto": "El proveedor confirmó el envío de tu regalo." }
+  ]
+}
