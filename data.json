@@ -5,6 +5,13 @@
   "mensaje": "Tu regalo ya está en camino. Cada día está más cerca de ti.",
   "mensajeFinal": "¡Tu regalo ya llegó! Te espera con muchas ansias. Te amo.",
   "eventos": [
-    { "fecha": "2026-12-22", "texto": "El proveedor confirmó tu pedido." }
+    {
+      "fecha": "2026-12-22",
+      "texto": "El proveedor confirmó tu pedido."
+    },
+    {
+      "fecha": "2026-12-24",
+      "texto": "El proveedor envió tu regalo."
+    }
   ]
 }
