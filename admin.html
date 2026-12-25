@@ -47,6 +47,7 @@
 <fieldset><legend>Novedades</legend>
   <div id="lista"></div>
   <label>Nueva novedad</label><input id="nuevoTexto" placeholder="Ej. Tu regalo salió de la bodega">
+  <label>Fecha de la novedad (puedes poner un día anterior)</label><input id="nuevaFecha" type="date">
   <button class="sec" id="agregar">Agregar a la lista</button>
 </fieldset>
 <button id="publicar">Publicar cambios</button>
@@ -88,9 +89,13 @@ function lista(){
 $("conectar").onclick=cargar;
 $("agregar").onclick=()=>{
   const t=$("nuevoTexto").value.trim();if(!t)return;
-  const hoy=new Date();const f=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,"0")}-${String(hoy.getDate()).padStart(2,"0")}`;
-  (d.eventos=d.eventos||[]).push({fecha:f,texto:t});$("nuevoTexto").value="";lista();
+  const f=$("nuevaFecha").value||hoyISO();
+  (d.eventos=d.eventos||[]).push({fecha:f,texto:t});
+  d.eventos.sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0);   // en orden por fecha aunque se agregue tarde
+  $("nuevoTexto").value="";$("nuevaFecha").value=hoyISO();lista();
 };
+function hoyISO(){const h=new Date();return `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,"0")}-${String(h.getDate()).padStart(2,"0")}`;}
+$("nuevaFecha").value=hoyISO();
 $("publicar").onclick=async()=>{
   d.etapa=+$("etapa").value;
   ["mensaje","mensajeFinal","nombre","firma"].forEach(k=>d[k]=$(k).value);
