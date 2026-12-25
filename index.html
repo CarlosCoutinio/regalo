@@ -64,7 +64,8 @@
   .etapas .punto{width:26px;height:26px;border-radius:50%;border:3px solid var(--naranja);background:#fff;flex:none;display:grid;place-items:center;font-size:.8rem;color:#fff}
   .etapas li.hecha{opacity:1}.etapas li.hecha .punto{background:var(--naranja)}
   .etapas li.actual{opacity:1;color:var(--naranja)}
-  .etapas li.actual .punto{animation:pulso 1.4s infinite}
+  .etapas li.actual .punto{background:var(--naranja);animation:pulso 1.4s infinite}
+  .etapas li.actual::after{content:"Ahora";margin-left:auto;font-size:.72rem;font-weight:800;letter-spacing:.04em;color:#fff;background:var(--naranja);border-radius:999px;padding:3px 10px}
   @keyframes pulso{0%{box-shadow:0 0 0 0 #f47b4599}100%{box-shadow:0 0 0 14px #f47b4500}}
   h3{margin:18px 0 8px;font-size:1.05rem}
   .evento{border-left:3px solid var(--naranja);padding:2px 0 2px 12px;margin:0 0 12px}
